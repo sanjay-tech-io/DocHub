@@ -15,6 +15,11 @@ function migrationUrl(raw: string): string {
   const url = new URL(raw);
   for (const key of ['sslmode', 'sslaccept', 'sslcert', 'sslrootcert'])
     url.searchParams.delete(key);
+  // A throw-away database on this machine (tests) has no TLS. Every other host is verified.
+  if (['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) {
+    url.searchParams.set('sslmode', 'disable');
+    return url.toString();
+  }
   url.searchParams.set('sslmode', 'require');
   url.searchParams.set('sslaccept', 'strict');
   if (process.env.DATABASE_CA_PATH) {

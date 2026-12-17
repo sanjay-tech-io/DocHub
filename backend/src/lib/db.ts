@@ -15,12 +15,32 @@ export interface Database {
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 
+/** True only for a server on this same machine, whose traffic never leaves it. */
+export function isLoopbackHost(connectionString: string): boolean {
+  if (!URL.canParse(connectionString)) return false;
+  const host = new URL(connectionString).hostname;
+  return host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+}
+
+export interface PgConnectionOptions {
+  /**
+   * For a throw-away test database on this machine only: skip TLS, which a local server rarely
+   * offers. Ignored for every other host, where certificate verification stays mandatory. The
+   * application itself never sets it.
+   */
+  allowPlaintextLoopback?: boolean;
+}
+
 /**
- * Connection settings with TLS verification always on. node-postgres lets the URL's
+ * Connection settings with TLS verification always on, except as PgConnectionOptions allows. node-postgres lets the URL's
  * sslmode override an explicit `ssl` option, so those parameters are removed here and
  * the certificate check is set explicitly.
  */
-export function pgConnectionConfig(connectionString: string, caPath?: string): PoolConfig {
+export function pgConnectionConfig(
+  connectionString: string,
+  caPath?: string,
+  options: PgConnectionOptions = {},
+): PoolConfig {
   const url = new URL(connectionString);
   for (const key of [
     'sslmode',
@@ -32,6 +52,9 @@ export function pgConnectionConfig(connectionString: string, caPath?: string): P
   ]) {
     url.searchParams.delete(key);
   }
+  if (options.allowPlaintextLoopback && isLoopbackHost(connectionString)) {
+    return { connectionString: url.toString(), ssl: false };
+  }
   return {
     connectionString: url.toString(),
     ssl: {
@@ -41,9 +64,13 @@ export function pgConnectionConfig(connectionString: string, caPath?: string): P
   };
 }
 
-export function createPrismaClient(connectionString: string, caPath?: string): PrismaClient {
+export function createPrismaClient(
+  connectionString: string,
+  caPath?: string,
+  options: PgConnectionOptions = {},
+): PrismaClient {
   const adapter = new PrismaPg({
-    ...pgConnectionConfig(connectionString, caPath),
+    ...pgConnectionConfig(connectionString, caPath, options),
     max: 5,
     connectionTimeoutMillis: 10_000,
     idleTimeoutMillis: 30_000,

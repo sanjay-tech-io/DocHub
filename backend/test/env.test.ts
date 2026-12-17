@@ -13,6 +13,7 @@ const valid = {
   APP_ENVIRONMENT: 'development',
   ADMIN_PASSWORD_HASH: 'scrypt$16384$8$1$c2FsdHNhbHQ$aGFzaGhhc2g',
   SESSION_SECRET: 'a-long-random-secret-of-at-least-32-characters',
+  ORDER_TOKEN_SECRET: 'another-long-random-secret-of-at-least-32-chars',
 };
 
 describe('loadEnv', () => {
@@ -65,5 +66,48 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...valid, SUPABASE_S3_ENDPOINT: 'http://x.example.com/s3' })).toThrow(
       /SUPABASE_S3_ENDPOINT/,
     );
+  });
+
+  describe('video sessions', () => {
+    it('defaults to the fake provider with a 10 minute hold', () => {
+      const env = loadEnv(valid);
+      expect(env.VIDEO_PROVIDER).toBe('fake');
+      expect(env.SESSION_HOLD_MINUTES).toBe(10);
+      expect(env.DEV_PAYMENT_STUB).toBe(false);
+    });
+
+    it('requires an order token secret of 32 characters', () => {
+      expect(() => loadEnv({ ...valid, ORDER_TOKEN_SECRET: 'short' })).toThrow(
+        /ORDER_TOKEN_SECRET/,
+      );
+    });
+
+    it.each([{ NODE_ENV: 'production' }, { APP_ENVIRONMENT: 'production' }])(
+      'refuses the payment stub when %o',
+      (production) => {
+        const live = {
+          ...valid,
+          ...production,
+          VIDEO_PROVIDER: 'daily',
+          DAILY_API_KEY: 'k',
+          DAILY_DOMAIN: 'shop',
+        };
+        expect(() => loadEnv({ ...live, DEV_PAYMENT_STUB: 'true' })).toThrow(/DEV_PAYMENT_STUB/);
+        expect(loadEnv({ ...live, DEV_PAYMENT_STUB: 'false' }).DEV_PAYMENT_STUB).toBe(false);
+      },
+    );
+
+    it('refuses the fake provider in production', () => {
+      expect(() => loadEnv({ ...valid, NODE_ENV: 'production' })).toThrow(/VIDEO_PROVIDER/);
+    });
+
+    it('needs the Daily key and domain when Daily is chosen', () => {
+      expect(() => loadEnv({ ...valid, VIDEO_PROVIDER: 'daily' })).toThrow(
+        /DAILY_API_KEY[\s\S]*DAILY_DOMAIN/,
+      );
+      expect(() =>
+        loadEnv({ ...valid, VIDEO_PROVIDER: 'daily', DAILY_API_KEY: 'k', DAILY_DOMAIN: 'a.b/c' }),
+      ).toThrow(/DAILY_DOMAIN/);
+    });
   });
 });

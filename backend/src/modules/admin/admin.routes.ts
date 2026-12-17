@@ -1,5 +1,8 @@
 import {
+  cancelSlotSchema,
   completeUploadSchema,
+  slotDetailsSchema,
+  slotUpdateSchema,
   documentDetailsSchema,
   loginRequestSchema,
   requestUploadSchema,
@@ -13,6 +16,10 @@ import type { AuthService } from '../auth/auth.service.js';
 import { SESSION_LIFETIME_MS } from '../auth/auth.service.js';
 import type { DocumentsService } from '../documents/documents.service.js';
 import type { UploadsService } from '../uploads/uploads.service.js';
+import type { BookingsService } from '../sessions/bookings.service.js';
+import type { SlotsService } from '../sessions/slots.service.js';
+import { recordRefund } from '../orders/fulfil.js';
+import type { PrismaClient } from '../../generated/prisma/client.js';
 
 const idParams = z.object({ id: z.uuid() });
 const listQuery = z.object({
@@ -24,6 +31,10 @@ export interface AdminRouteDeps {
   auth: AuthService;
   documents: DocumentsService;
   uploads: UploadsService;
+  slots: SlotsService;
+  bookings: BookingsService;
+  /** Only set when the test payment stub is on. */
+  devStub?: { prisma: PrismaClient };
   frontendOrigin: string;
   production: boolean;
   trustProxy: boolean;
@@ -167,6 +178,65 @@ export function registerAdminRoutes(app: FastifyInstance, deps: AdminRouteDeps):
           const url = await deps.documents.sampleUrl(idParams.parse(request.params).id, false);
           return reply.redirect(url, 302);
         });
+
+        // --- Video sessions ---
+        const orderParams = z.object({ orderId: z.uuid() });
+        const slotList = z.object({
+          limit: z.coerce.number().int().min(1).max(60).default(30),
+          cursor: z.string().max(200).optional(),
+        });
+
+        protectedRoutes.get('/slots', async (request) => {
+          const { limit, cursor } = slotList.parse(request.query);
+          return deps.slots.listAdmin(limit, cursor);
+        });
+        protectedRoutes.post('/slots', async (request) =>
+          deps.slots.create(slotDetailsSchema.parse(request.body)),
+        );
+        protectedRoutes.post('/slots/:id', async (request) =>
+          deps.slots.update(
+            idParams.parse(request.params).id,
+            slotUpdateSchema.parse(request.body),
+          ),
+        );
+        protectedRoutes.post('/slots/:id/cancel', async (request) =>
+          deps.slots.cancel(
+            idParams.parse(request.params).id,
+            cancelSlotSchema.parse(request.body ?? {}).reason,
+          ),
+        );
+        protectedRoutes.get('/bookings', async (request) => {
+          const query = slotList
+            .extend({ when: z.enum(['upcoming', 'past']).default('upcoming') })
+            .parse(request.query);
+          return deps.bookings.listBookings(query.when, query.limit, query.cursor);
+        });
+        protectedRoutes.post('/bookings/:orderId/join', async (request) =>
+          deps.bookings.joinAsSeller(orderParams.parse(request.params).orderId),
+        );
+        protectedRoutes.post('/bookings/:orderId/retry-room', async (request, reply) => {
+          await deps.bookings.retryRoom(orderParams.parse(request.params).orderId);
+          return reply.code(204).send();
+        });
+        // Money the seller still has to pay back. An entry disappears when its refund is recorded.
+        protectedRoutes.get('/refunds-due', async () => deps.bookings.refundsDue());
+        protectedRoutes.get('/alerts', async () => ({ items: await deps.bookings.alerts() }));
+        protectedRoutes.post('/alerts/:id/ack', async (request, reply) => {
+          await deps.bookings.acknowledgeAlert(idParams.parse(request.params).id);
+          return reply.code(204).send();
+        });
+
+        if (deps.devStub) {
+          const stub = deps.devStub;
+          // TEST ONLY: records a full refund the way the Razorpay refund webhook will in Phase 3.
+          protectedRoutes.post('/dev/payments/:id/refund', async (request) => {
+            const { id } = idParams.parse(request.params);
+            const rows = await stub.prisma.$queryRaw<{ amount_paise: number }[]>`
+              SELECT amount_paise FROM payments WHERE id = ${id}::uuid`;
+            if (!rows[0]) throw new AppError(404, 'NOT_FOUND', 'Resource not found.');
+            return recordRefund(stub, id, rows[0].amount_paise, 'ADMIN');
+          });
+        }
         protectedDone();
       });
       done();

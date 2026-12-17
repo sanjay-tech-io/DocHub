@@ -11,13 +11,13 @@ afterEach(() => {
 describe('Header navigation', () => {
   const nav = () => within(screen.getByRole('navigation', { name: 'Main' }));
 
-  it('lists Home then Seller, and the logo goes home', () => {
+  it('lists Home, Sessions then Seller, and the logo goes home', () => {
     renderApp(publicApi);
     expect(
       nav()
         .getAllByRole('link')
         .map((a) => a.textContent),
-    ).toEqual(['Home', 'Seller']);
+    ).toEqual(['Home', 'Sessions', 'Seller']);
     const logo = screen.getAllByRole('link', { name: 'DocStore' })[0]!;
     expect(logo.getAttribute('href')).toBe('#/');
   });

@@ -8,7 +8,12 @@ const origin = z
 
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
 
-const envSchema = z.object({
+const flag = z
+  .enum(['true', 'false'])
+  .default('false')
+  .transform((value) => value === 'true');
+
+const envObject = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']),
   HOST: z.string().min(1).default('0.0.0.0'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
@@ -48,6 +53,43 @@ const envSchema = z.object({
   PUBLIC_IP_HOPS: z.coerce.number().int().min(1).max(5).default(1),
   // Path of the LibreOffice binary. The Docker image has it on the PATH.
   SOFFICE_PATH: z.string().min(1).default('soffice'),
+
+  // --- Video sessions ---
+  // Derives every order's access token (HMAC), so a replayed order request can return the same
+  // token without the token being stored. Rotating it invalidates all tokens. Random, 32+ chars.
+  ORDER_TOKEN_SECRET: z.string().min(32),
+  // "fake" never contacts a provider and is refused in production.
+  VIDEO_PROVIDER: z.enum(['fake', 'daily']).default('fake'),
+  DAILY_API_KEY: z.string().min(1).optional(),
+  // Your Daily subdomain only, for example "mycompany" for mycompany.daily.co.
+  DAILY_DOMAIN: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9-]{0,61}[a-z0-9]$/, 'must be the subdomain only, e.g. "mycompany"')
+    .optional(),
+  SESSION_HOLD_MINUTES: z.coerce.number().int().min(1).max(60).default(10),
+  // A slot that starts sooner than this cannot be booked.
+  SESSION_MIN_LEAD_MINUTES: z.coerce.number().int().min(0).max(1440).default(30),
+  // Buyers and the seller may join this long before the start.
+  SESSION_JOIN_EARLY_MINUTES: z.coerce.number().int().min(0).max(60).default(10),
+  // Test-only: marks an order paid without any payment. Impossible to enable in production.
+  DEV_PAYMENT_STUB: flag,
+});
+
+const envSchema = envObject.superRefine((env, context) => {
+  const production = env.NODE_ENV === 'production' || env.APP_ENVIRONMENT === 'production';
+  const problem = (path: string, message: string) => {
+    context.addIssue({ code: 'custom', path: [path], message });
+  };
+  if (production && env.DEV_PAYMENT_STUB) {
+    problem('DEV_PAYMENT_STUB', 'must be false in production: it would let anyone skip payment');
+  }
+  if (production && env.VIDEO_PROVIDER === 'fake') {
+    problem('VIDEO_PROVIDER', 'must be "daily" in production');
+  }
+  if (env.VIDEO_PROVIDER === 'daily') {
+    if (!env.DAILY_API_KEY) problem('DAILY_API_KEY', 'is required when VIDEO_PROVIDER is "daily"');
+    if (!env.DAILY_DOMAIN) problem('DAILY_DOMAIN', 'is required when VIDEO_PROVIDER is "daily"');
+  }
 });
 
 export type Env = z.infer<typeof envSchema>;

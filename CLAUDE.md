@@ -13,6 +13,15 @@ How to use: make an empty folder, save "Part A" as `CLAUDE.md` in it, open Claud
 - Buyer sees a catalog, clicks "View", sees ONLY page 1 (see File types). The remaining pages show as locked placeholders with the price and a Buy button.
 - After successful payment (Razorpay) the buyer can download the original file.
 
+## Video sessions (added after Phase 2)
+- The seller also sells 1-on-1 video sessions (time slots). Buyers have no accounts: email plus a private order access token.
+- An order is for exactly one document OR one session slot (database CHECK). Both go through the ONE `fulfilOrder()` in `backend/src/modules/orders/fulfil.ts`; refunds go through `recordRefund()` in the same file. Phase 3 plugs Razorpay into these two functions; it must not change an order any other way.
+- Slots never overlap (EXCLUDE constraint). One active hold or booking per slot (partial unique index). A hold lasts 10 minutes. A slot with a hold or a paid booking cannot be edited, only cancelled; cancelling a paid slot flags the payment `needs_refund` and lists it under refunds due until the refund is recorded.
+- A late payment gets the slot only if it is still open, free, unchanged and not started; otherwise the payment stays recorded, `needs_refund` is set and the seller is alerted.
+- The video room is made by a background worker after payment, never inside the payment transaction. Daily sits behind the `VideoProvider` interface; tests use the fake. The order access token is `HMAC(ORDER_TOKEN_SECRET, order id)`, sent in a header or a URL fragment, never a query string, and never logged.
+- `DEV_PAYMENT_STUB` marks orders paid without payment. It must be impossible in production (env validation and the route both refuse).
+- Details and open items: `docs/DECISIONS.md`, section "Video sessions".
+
 ## File types
 The seller can sell any file type. The buyer always downloads the original, unchanged. The preview depends on the type:
 - PDF: page 1, rendered to a compressed WebP image. A preview is always an image rendered from page 1, never a copied PDF page.

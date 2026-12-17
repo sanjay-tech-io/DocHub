@@ -16,6 +16,9 @@ const tables = [
   'audit_log',
   'admin_sessions',
   'uploads',
+  'session_slots',
+  'video_rooms',
+  'seller_alerts',
 ];
 let db: PGlite;
 
@@ -30,6 +33,7 @@ beforeAll(async () => {
   await db.exec(await read('20261216000000_init'));
   await db.exec(await read('20261217000000_enable_rls'));
   await db.exec(await read('20261218000000_documents_phase2'));
+  await db.exec(await read('20261219000000_sessions'));
 });
 afterAll(async () => {
   await db.close();

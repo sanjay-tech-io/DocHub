@@ -87,7 +87,7 @@ function list<T>(value: unknown, checks: Record<string, (v: unknown) => boolean>
   return expect<T>(value, ok, what);
 }
 
-async function failure(response: Response): Promise<ApiError> {
+export async function failure(response: Response): Promise<ApiError> {
   const body: unknown = await response.json().catch(() => null);
   const error = isObject(body) && isObject(body['error']) ? body['error'] : null;
   if (error && isString(error['code']) && isString(error['message'])) {
@@ -96,7 +96,7 @@ async function failure(response: Response): Promise<ApiError> {
   return new ApiError(response.status, 'UNKNOWN', `The request failed (${response.status}).`);
 }
 
-function timeout(signal?: AbortSignal | null): AbortSignal {
+export function timeout(signal?: AbortSignal | null): AbortSignal {
   const limit = AbortSignal.timeout(15_000);
   return signal ? AbortSignal.any([signal, limit]) : limit;
 }
@@ -145,6 +145,12 @@ async function admin(path: string, init: RequestInit = {}): Promise<Response> {
   });
   if (!response.ok) throw await failure(response);
   return response;
+}
+
+/** Seller call that returns parsed JSON, or undefined for an empty answer (204). */
+export async function adminJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await admin(path, init);
+  return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
 async function readCsrf(response: Response): Promise<void> {

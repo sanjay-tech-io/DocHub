@@ -4,6 +4,8 @@ import type { Env } from './config/env.js';
 import type { Database } from './lib/db.js';
 import { registerAdminRoutes } from './modules/admin/admin.routes.js';
 import { registerDocumentRoutes } from './modules/documents/documents.routes.js';
+import { registerDevPaymentStub } from './modules/orders/dev.routes.js';
+import { registerSessionRoutes } from './modules/sessions/sessions.routes.js';
 import type { AppServices } from './services.js';
 import { createHealthRepository } from './modules/health/health.repository.js';
 import { registerHealthRoutes } from './modules/health/health.routes.js';
@@ -13,7 +15,7 @@ import { registerSecurity } from './plugins/security.js';
 
 export interface AppDependencies {
   env: Pick<Env, 'FRONTEND_ORIGIN' | 'TRUST_PROXY'> &
-    Partial<Pick<Env, 'NODE_ENV' | 'ADMIN_IP_HOPS' | 'PUBLIC_IP_HOPS'>>;
+    Partial<Pick<Env, 'NODE_ENV' | 'ADMIN_IP_HOPS' | 'PUBLIC_IP_HOPS' | 'DEV_PAYMENT_STUB'>>;
   db: Database;
   logger: FastifyBaseLogger;
   readinessTimeoutMs?: number;
@@ -57,7 +59,22 @@ export async function buildApp({
 
   if (services) {
     registerDocumentRoutes(app, services.documents);
+    registerSessionRoutes(app, { slots: services.slots, bookings: services.bookings });
+    const stubOn = env.DEV_PAYMENT_STUB === true;
+    if (stubOn) {
+      registerDevPaymentStub(app, {
+        prisma: db.prisma,
+        logger,
+        production: env.NODE_ENV === 'production',
+        onRoomWork: () => {
+          services.roomWorker.wake();
+        },
+      });
+    }
     registerAdminRoutes(app, {
+      slots: services.slots,
+      bookings: services.bookings,
+      ...(stubOn ? { devStub: { prisma: db.prisma } } : {}),
       auth: services.auth,
       documents: services.documents,
       uploads: services.uploads,
@@ -68,6 +85,7 @@ export async function buildApp({
     });
     app.addHook('onClose', async () => {
       await services.previewWorker.stop();
+      await services.roomWorker.stop();
     });
   }
 

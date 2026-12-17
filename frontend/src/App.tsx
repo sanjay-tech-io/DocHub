@@ -6,6 +6,13 @@ import { DocumentView } from './pages/DocumentView.js';
 
 // The seller area is only downloaded when someone opens it.
 const Admin = lazy(() => import('./admin/Admin.js'));
+const SessionsAdmin = lazy(() => import('./sessions/SessionsAdmin.js'));
+const Sessions = lazy(() =>
+  import('./sessions/Sessions.js').then((m) => ({ default: m.Sessions })),
+);
+const BookingPage = lazy(() =>
+  import('./sessions/Sessions.js').then((m) => ({ default: m.BookingPage })),
+);
 
 function useHash(): string {
   const [hash, setHash] = useState(window.location.hash);
@@ -74,6 +81,22 @@ function NavLink({
   );
 }
 
+function Lazy({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <div
+          role="status"
+          aria-label="Loading"
+          className="animate-shimmer h-40 rounded-md bg-line/70"
+        />
+      }
+    >
+      {children}
+    </Suspense>
+  );
+}
+
 export function App() {
   const hash = useHash();
   const health = useQuery({ queryKey: ['health'], queryFn: ({ signal }) => fetchHealth(signal) });
@@ -90,10 +113,32 @@ export function App() {
   }
 
   // Home covers the catalogue and every document page; Seller covers sign-in and the dashboard.
-  const onSeller = hash === '#/admin';
+  const onSeller = hash === '#/admin' || hash === '#/admin/sessions';
+  const onSessions = hash === '#/sessions' || hash.startsWith('#/booking/');
+  // Emailed links carry the order token after a second slash, in the fragment only.
+  const booking = /^#\/booking\/([0-9a-f-]{36})(?:\/([A-Za-z0-9_-]{20,100}))?$/i.exec(hash);
   const documentId = /^#\/doc\/([0-9a-f-]{36})$/i.exec(hash)?.[1];
   let page = <Home />;
   if (documentId) page = <DocumentView id={documentId} />;
+  if (hash === '#/sessions')
+    page = (
+      <Lazy>
+        <Sessions />
+      </Lazy>
+    );
+  if (booking?.[1]) {
+    page = (
+      <Lazy>
+        <BookingPage orderId={booking[1]} {...(booking[2] ? { fragmentToken: booking[2] } : {})} />
+      </Lazy>
+    );
+  }
+  if (hash === '#/admin/sessions')
+    page = (
+      <Lazy>
+        <SessionsAdmin />
+      </Lazy>
+    );
   if (hash === '#/admin') {
     page = (
       <Suspense
@@ -126,8 +171,11 @@ export function App() {
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
           <Logo />
           <nav aria-label="Main" className="flex items-center gap-2">
-            <NavLink href="#/" current={!onSeller}>
+            <NavLink href="#/" current={!onSeller && !onSessions}>
               Home
+            </NavLink>
+            <NavLink href="#/sessions" current={onSessions}>
+              Sessions
             </NavLink>
             <NavLink href="#/admin" current={onSeller}>
               Seller

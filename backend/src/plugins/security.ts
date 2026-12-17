@@ -15,7 +15,11 @@ export async function registerSecurity(
   // Public endpoints only. Admin calls come through the site's own proxy, so they need no CORS.
   await app.register(cors, {
     origin: env.FRONTEND_ORIGIN,
-    methods: ['GET', 'HEAD'],
+    // POST is for the public booking calls. Admin calls never rely on CORS (same-origin proxy),
+    // send no credentials, and check Origin and a CSRF token themselves.
+    methods: ['GET', 'HEAD', 'POST'],
+    allowedHeaders: ['content-type', 'idempotency-key', 'x-order-token'],
+    maxAge: 600,
   });
   // In memory, so limits are per instance. Enough for a single instance (v1).
   await app.register(rateLimit, {

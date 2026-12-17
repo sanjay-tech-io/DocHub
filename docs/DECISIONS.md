@@ -128,3 +128,132 @@ The Phase 1 schema supports all of these and enforces part of them. The behaviou
   straight to the API.
 - When a document's page count is unknown, the page still shows a locked panel saying the full file
   unlocks after payment.
+
+## Video sessions (17 December 2026)
+
+Agreed with the owner: A reopen a refunded slot while it is still OPEN, in the future and outside the
+minimum lead time; B derive the order access token with HMAC; C seller alerts in a table plus an admin
+endpoint and log until Phase 4 adds email; D hold-griefing is only limited (2 active holds per email,
+5 order requests a minute per address), not prevented.
+
+### Design
+
+- **One fulfilment path.** `fulfilOrder()` and `recordRefund()` (`backend/src/modules/orders/fulfil.ts`)
+  are the only code that makes an order PAID or REFUNDED. They work for documents and sessions. Lock
+  order is always slot, then order, then payment. They take a payment the caller has already verified.
+- **Slots** (`session_slots`): `OPEN` or `CANCELLED` only. "Booked" is derived from orders. Overlap is an
+  EXCLUDE constraint on `tstzrange(starts_at, ends_at)` for OPEN slots (back to back is allowed). A
+  trigger blocks time, length and price changes while a CREATED or PAID order exists; the service
+  also blocks every other edit then.
+- **Holds** are CREATED orders with `hold_expires_at` (10 minutes, `SESSION_HOLD_MINUTES`, never past
+  the start). One active order per slot is the partial unique index `orders_one_active_per_slot_idx`
+  (CREATED or PAID). Expiry is lazy (creating an order first expires stale holds on that slot, under
+  the slot lock) plus the room worker's sweep. A slot's start is copied to the order
+  (`slot_starts_at`), so a late payment can tell the slot was changed.
+- **Late payment** (EXPIRED order): PAID only if the slot is OPEN, unchanged, not started and no other
+  active order holds it, all checked under the slot lock and again by the `orders_guard` trigger.
+  Otherwise the order stays EXPIRED, the payment is recorded with `needs_refund` and a reason, and an
+  alert is raised. No new order state was added. A cancelled slot expires its holds, so a payment that
+  arrives afterwards lands in the same path.
+- **Refunds due**: `payments.needs_refund` plus `refund_reason`. `GET /admin/refunds-due` lists every
+  CAPTURED payment with `needs_refund`; a full refund recorded through `recordRefund()` clears the flag,
+  which removes it from the list. Reasons: DUPLICATE_PAYMENT, AMOUNT_MISMATCH, SLOT_CANCELLED,
+  SLOT_TAKEN, SLOT_CHANGED, SESSION_STARTED, SLOT_CANCELLED_AFTER_PAYMENT.
+- **Access token**: `HMAC-SHA256(ORDER_TOKEN_SECRET, "order-access:" + order id)`, base64url. Only its
+  SHA-256 hash is stored. A replayed order request (same `Idempotency-Key`, same body) returns the same
+  token; the same key with a different body is 409. Rotating the secret invalidates all tokens. A wrong
+  token, a missing token and an unknown order all answer 404. The token travels in the `x-order-token`
+  header only. Emailed links must carry it in the URL fragment: `#/booking/<orderId>/<token>`; the page
+  moves it to sessionStorage and removes it from the address bar. The browser makes the idempotency key
+  (`crypto.randomUUID()`), once per checkout, and resends it unchanged on retries.
+- **Rooms**: `video_rooms` has `order_id UNIQUE` (a second room is impossible) and a room name stored
+  before the provider is called (so a retry after a crash reuses it). The row is inserted inside the
+  payment transaction; the provider is called later by the worker (claim with `SKIP LOCKED` and a
+  60 s lease, backoff 10/30/60/120/300 s, 12 attempts, then FAILED and an alert; the seller can retry).
+  Refund or cancellation sets DELETE_PENDING and blocks joining at once, from database state, without
+  waiting for the provider. A room finished after a refund arrived is deleted again.
+- **Joining**: only a PAID, un-cancelled booking, from 10 minutes before the start until the end, to
+  the buyer (order token) or the seller (admin session). The meeting token expires at the session end
+  and has `eject_at_token_exp`. Rooms are private, `max_participants: 2`, expire 15 minutes after the
+  end. Recording is never enabled. The room URL is returned only together with a meeting token.
+- **Alerts** (`seller_alerts`, unique per kind and entity): refund reasons above, SLOT_CANCELLED_REFUNDS_DUE,
+  ROOM_CREATION_FAILING (5th failed attempt), ROOM_CREATION_FAILED, ROOM_NOT_READY (paid session within
+  its join window without a ready room), ROOM_DELETE_FAILING. They never contain emails or tokens.
+- **Time**: stored UTC; shown in Asia/Kolkata by the frontend. The database clock (`now()`) decides every
+  window. Tests move slots instead of faking the clock.
+- **CORS** now allows POST and the `content-type`, `idempotency-key` and `x-order-token` headers from
+  `FRONTEND_ORIGIN` for the public booking calls. Admin calls still need Origin, session and CSRF.
+- **Frontend headers** (`frontend/vercel.json`): CSP limited to `frame-src` for our Daily subdomain,
+  `frame-ancestors 'none'`, `object-src 'none'`; Permissions-Policy delegates camera and microphone
+  to our Daily subdomain only. Replace the three `REPLACE-WITH-YOUR-DAILY-SUBDOMAIN` placeholders.
+
+### Obligations for Phase 3
+
+- **The Razorpay checkout must time out before the slot hold ends.** Pass the checkout's `timeout`
+  option as (`hold_expires_at` minus now minus a safety margin, at least 60 s), never more than the
+  hold. Check Razorpay's current docs for the option name and unit. A payment that still arrives
+  late is handled (late-payment rule above).
+- Call `services.orders.fulfil()` from the checkout callback, the webhook and reconciliation, with
+  amount and currency taken from Razorpay's captured payment, never from the client. Call
+  `services.orders.recordRefund()` from the refund webhook (partial refunds are recorded only).
+- Replace `DEV_PAYMENT_STUB` (routes `POST /dev/orders/:id/mark-paid`, `POST /admin/dev/payments/:id/refund`);
+  delete the stub code once Razorpay works. Env validation must keep refusing it in production.
+- Document orders: `fulfilOrder()` marks them PAID but creates no download grant. Phase 3 adds that.
+- Create the order for a slot only through `bookings.createOrder()` (hold, price from the slot, token).
+
+### Obligations for Phase 4
+
+- Email the buyer the join link after payment (`<FRONTEND_ORIGIN>/#/booking/<orderId>/<token>`, token
+  from `deriveOrderToken`), and a reminder before the session (needs a `reminder_sent_at` column and a job).
+- Email the seller about every new booking and every new unread `seller_alerts` row. An email failure
+  must never undo a payment or a booking.
+- Reconciliation must cover EXPIRED slot orders (late payments) and use `fulfilOrder()`.
+
+### Daily facts
+
+Checked against docs.daily.co on 17 December 2026 and used: base URL `https://api.daily.co/v1`, bearer
+key; `POST /rooms` with `name`, `privacy: "private"`, `properties.nbf`/`exp` (unix seconds),
+`max_participants`; `GET` and `DELETE /rooms/{name}`; `POST /meeting-tokens` with `room_name`,
+`is_owner`, `user_id`, `nbf`, `exp`, `eject_at_token_exp`; rate limits (99 requests per 5 s for rooms);
+`call.join({ url, token })` as the recommended way to pass a token.
+
+**Not confirmed by the docs** (the code is written not to depend on them; verify by hand):
+
+- What `POST /rooms` answers when the name exists. The adapter looks the room up first, and again after
+  a 400.
+- What `DELETE` answers for a missing room. 404 is accepted, and a 400 followed by a lookup that finds
+  nothing is accepted.
+- **Free-tier limits.** The pricing page returned 404 and no docs page stated them. Check the Daily
+  dashboard before relying on the free plan. `max_participants` is tagged as a paid-plan property in the
+  API schema; if the free plan rejects or ignores it, rooms fail with an alert, or a third person could
+  join. Test this first with a real key.
+- What a third joiner sees when `max_participants` is reached.
+- Whether `enable_recording` defaults to off. The adapter never sets it; confirm recording is off in the
+  Daily dashboard.
+- The `allow` attribute `createFrame` puts on its iframe (camera, microphone). If the browser blocks
+  them, check it.
+- Whether the fallback domains `*.dailywebrtc.com` and `*.dailywebrtc.net` use our subdomain. The CSP in
+  `vercel.json` names them with it; if calls fail to connect, widen only the failing host.
+
+### Test database on this machine
+
+- The parallel tests may run on a local Postgres (`TEST_DATABASE_URL` pointing at `localhost`,
+  `127.0.0.1` or `::1`). Only for such a host, and only where the code asks for it, TLS is skipped:
+  `createPrismaClient(url, ca, { allowPlaintextLoopback: true })` (used by the concurrency test alone)
+  and `prisma.config.ts` (`sslmode=disable` for a loopback `DIRECT_URL`). Every other host,
+  including the application itself, still has certificate verification on; `db-config.test.ts`
+  checks that other hosts (Supabase, private IPs, `localhost.evil.example`) stay verified.
+- Put a URL-encoded password in `TEST_DATABASE_URL` (a `@`, `:`, `/`, `#`, `?` or `%` breaks parsing).
+- First run on a local database: `DIRECT_URL=<TEST_DATABASE_URL> npm run db:migrate`, then `npm test`.
+  Verified on PostgreSQL 19 (4 migrations, 5 parallel tests, repeated 7 times without a failure).
+
+### Not tested
+
+- Any real Daily call, the CSP and Permissions-Policy in a browser, camera and microphone, and the
+  embedded frame. Only the fake provider and a scripted `fetch` are tested.
+- True parallelism runs only when `TEST_DATABASE_URL` is set (`backend/test/sessions.concurrency.test.ts`;
+  skipped otherwise). It has passed on a local PostgreSQL 19, not on Supabase. PGlite has one
+  connection, so its own parallel tests only prove the database constraints.
+- PGlite's socket server drops the connection after a failed statement, so the next query fails once
+  (real Postgres does not). One test works around it; production is unaffected.
+- The frontend test pages have no automated test; they were only type-checked and built.

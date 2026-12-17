@@ -43,6 +43,7 @@ closeWithGrace({ delay: 10_000 }, async ({ signal, err }) => {
 await app.listen({ host: env.HOST, port: env.PORT });
 
 services.previewWorker.start();
+services.roomWorker.start();
 // Remove abandoned uploads and expired sessions. Only objects this server recorded are touched.
 const sweeper = setInterval(() => {
   services.uploads.sweep().catch((error: unknown) => {

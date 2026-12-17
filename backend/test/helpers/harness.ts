@@ -8,6 +8,10 @@ import { hashPassword } from '../../src/modules/auth/password.js';
 import type { Converter } from '../../src/modules/previews/convert.js';
 import { createWorkerRenderer } from '../../src/modules/previews/render.js';
 import { createServices, type AppServices } from '../../src/services.js';
+import {
+  createFakeVideoProvider,
+  type FakeVideoProvider,
+} from '../../src/modules/video/fake.provider.js';
 import type { TestDatabase } from './db.js';
 import { makePdf } from './fixtures.js';
 import { createFakeStorage, type FakeStorage } from './storage.js';
@@ -15,6 +19,7 @@ import { createFakeStorage, type FakeStorage } from './storage.js';
 export const PASSWORD = 'correct-password-123';
 export const ORIGIN = 'http://localhost:5173';
 const SESSION_SECRET = 'x'.repeat(40);
+export const ORDER_TOKEN_SECRET = 'o'.repeat(40);
 let passwordHash: string | undefined;
 
 export interface Session {
@@ -42,6 +47,7 @@ export interface Harness {
   app: FastifyInstance;
   services: AppServices;
   storage: FakeStorage;
+  video: FakeVideoProvider;
   conversions: { extension: string; size: number }[];
   setConverter(convert: Converter): void;
   logs(): string;
@@ -60,8 +66,14 @@ export interface Harness {
 
 export async function createHarness(
   db: TestDatabase,
-  options: { trustProxy?: string } = {},
+  options: {
+    trustProxy?: string;
+    holdMinutes?: number;
+    minLeadMinutes?: number;
+    stub?: boolean;
+  } = {},
 ): Promise<Harness> {
+  const video = createFakeVideoProvider();
   passwordHash ??= await hashPassword(PASSWORD);
   const storage = createFakeStorage();
   let logs = '';
@@ -88,7 +100,12 @@ export async function createHarness(
       SESSION_SECRET,
       MAX_UPLOAD_BYTES: 50 * 1024 * 1024,
       SOFFICE_PATH: 'soffice',
+      ORDER_TOKEN_SECRET,
+      SESSION_HOLD_MINUTES: options.holdMinutes ?? 10,
+      SESSION_MIN_LEAD_MINUTES: options.minLeadMinutes ?? 30,
+      SESSION_JOIN_EARLY_MINUTES: 10,
     },
+    video,
     convert: (input, extension) => convert(input, extension),
     render: createWorkerRenderer({ timeoutMs: 30_000, maxHeapMb: 768 }),
   });
@@ -99,6 +116,7 @@ export async function createHarness(
       NODE_ENV: 'test',
       ADMIN_IP_HOPS: 2,
       PUBLIC_IP_HOPS: 1,
+      DEV_PAYMENT_STUB: options.stub ?? false,
     },
     db: {
       prisma: db.prisma,
@@ -113,6 +131,7 @@ export async function createHarness(
     app,
     services,
     storage,
+    video,
     conversions,
     setConverter(next) {
       convert = next;

@@ -68,6 +68,30 @@ The seller area is at `http://localhost:5173/#/admin`. In development Vite forwa
 backend. On Vercel, edit `frontend/vercel.json` and replace `REPLACE-WITH-YOUR-RENDER-SERVICE` with
 your Render address so the same forwarding happens there (this keeps the login cookie first-party).
 
+## Video sessions (paid 1-on-1 calls)
+
+The seller sells time slots; a buyer holds a slot for 10 minutes, pays, and joins a private Daily
+video room. Payment itself is a test stub until Phase 3.
+
+1. Add to `.env` (see `.env.example`): `ORDER_TOKEN_SECRET` (random, 32+ characters). Without it the
+   server will not start. Leave `VIDEO_PROVIDER=fake` to try everything without Daily.
+2. `npm run db:migrate` (adds the session tables).
+3. Locally, set `DEV_PAYMENT_STUB=true`. Open `http://localhost:5173/#/admin`, sign in, then open
+   `#/admin/sessions` and create a slot at least 30 minutes ahead (times are India time). Open
+   `#/sessions`, book it with any email, press **Test only: mark as paid** (shown in dev builds only),
+   and the booking page shows the room being prepared. The Join button works from 10 minutes before
+   the start.
+4. Real video: create a free account at daily.co, copy the API key (Developers) and your subdomain
+   into `DAILY_API_KEY` and `DAILY_DOMAIN`, set `VIDEO_PROVIDER=daily`. In `frontend/vercel.json`
+   replace `REPLACE-WITH-YOUR-DAILY-SUBDOMAIN` (three places) with the same subdomain; that file's
+   headers let the page embed only your Daily domain and use the camera and microphone there.
+5. Parallel-booking tests need a second, throw-away database. Create a free Supabase project, put its
+   connection string in `TEST_DATABASE_URL`, run `npm run db:migrate` once with `DIRECT_URL` set to it,
+   then `npm test`. Without it those tests are skipped and say so.
+
+Refunds you owe (a cancelled paid session, a payment that arrived after the slot was gone, a
+duplicate payment) are listed on the seller sessions page under **Refunds you still have to make**.
+
 ## Run it
 
 In two terminals:

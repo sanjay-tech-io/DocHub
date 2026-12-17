@@ -95,6 +95,23 @@ enum GrantChannel {
   @@map("grant_channel")
 }
 
+enum SlotStatus {
+  OPEN
+  CANCELLED
+
+  @@map("slot_status")
+}
+
+enum VideoRoomStatus {
+  PENDING
+  READY
+  DELETE_PENDING
+  DELETED
+  FAILED
+
+  @@map("video_room_status")
+}
+
 enum ActorType {
   ADMIN
   SYSTEM
@@ -153,7 +170,12 @@ model DocumentFile {
 
 model Order {
   id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  documentId      String      @map("document_id") @db.Uuid
+  // Exactly one of documentId and slotId is set (database CHECK).
+  documentId      String?     @map("document_id") @db.Uuid
+  slotId          String?     @map("slot_id") @db.Uuid
+  slotStartsAt    DateTime?   @map("slot_starts_at") @db.Timestamptz(3)
+  holdExpiresAt   DateTime?   @map("hold_expires_at") @db.Timestamptz(3)
+  accessTokenHash String?     @unique @map("access_token_hash") @db.Char(64)
   buyerEmail      String      @map("buyer_email")
   amountPaise     Int         @map("amount_paise")
   currency        String      @default("INR") @db.Char(3)
@@ -174,7 +196,9 @@ model Order {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  document       Document        @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  document       Document?       @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  slot           SessionSlot?    @relation(fields: [slotId], references: [id], onDelete: Restrict)
+  videoRoom      VideoRoom?
   payments       Payment[]       @relation("OrderPayments")
   // The composite reference guarantees the paying payment belongs to this order.
   paidPayment    Payment?        @relation("PaidPayment", fields: [paidPaymentId, id], references: [id, orderId], onDelete: Restrict, onUpdate: Restrict)
@@ -201,6 +225,7 @@ model Payment {
   amountRefundedPaise Int           @default(0) @map("amount_refunded_paise")
   capturedAt          DateTime?     @map("captured_at") @db.Timestamptz(3)
   needsRefund         Boolean       @default(false) @map("needs_refund")
+  refundReason        String?       @map("refund_reason")
   createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -288,4 +313,57 @@ model Upload {
 
   @@index([status, expiresAt])
   @@map("uploads")
+}
+
+model SessionSlot {
+  id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title           String
+  description     String     @default("")
+  startsAt        DateTime   @map("starts_at") @db.Timestamptz(3)
+  endsAt          DateTime   @map("ends_at") @db.Timestamptz(3)
+  durationMinutes Int        @map("duration_minutes")
+  pricePaise      Int        @map("price_paise")
+  currency        String     @default("INR") @db.Char(3)
+  status          SlotStatus @default(OPEN)
+  cancelledAt     DateTime?  @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason    String?    @map("cancel_reason")
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  orders Order[]
+
+  // The overlap rule is an EXCLUDE constraint and the open-slot index is partial: both are in the
+  // SQL migration.
+  @@map("session_slots")
+}
+
+model VideoRoom {
+  id            String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId       String          @unique @map("order_id") @db.Uuid
+  roomName      String          @unique @default(dbgenerated("('s-' || replace((gen_random_uuid())::text, '-', ''))")) @map("room_name")
+  status        VideoRoomStatus @default(PENDING)
+  roomUrl       String?         @map("room_url")
+  attempts      Int             @default(0)
+  nextAttemptAt DateTime        @default(now()) @map("next_attempt_at") @db.Timestamptz(3)
+  lastError     String?         @map("last_error")
+  expiresAt     DateTime        @map("expires_at") @db.Timestamptz(3)
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@map("video_rooms")
+}
+
+model SellerAlert {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind           String
+  entityType     String    @map("entity_type")
+  entityId       String    @map("entity_id") @db.Uuid
+  message        String
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  acknowledgedAt DateTime? @map("acknowledged_at") @db.Timestamptz(3)
+
+  @@unique([kind, entityId])
+  @@map("seller_alerts")
 }
