@@ -1,0 +1,47 @@
+{
+  "name": "docstore",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w @docstore/shared",
+    "postinstall": "npm run db:generate && npm run build:shared",
+    "build": "npm run build:shared && npm run build -w @docstore/backend && npm run build -w @docstore/frontend",
+    "dev:backend": "npm run build:shared && npm run dev -w @docstore/backend",
+    "dev:frontend": "npm run build:shared && npm run dev -w @docstore/frontend",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "npm run build:shared && npm run typecheck --workspaces",
+    "test": "npm run build:shared && vitest run",
+    "db:generate": "npm run db:generate -w @docstore/backend",
+    "db:migrate": "npm run db:migrate -w @docstore/backend",
+    "check:services": "npm run check:services -w @docstore/backend"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-socket": "^0.3.4",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "pino-pretty": "^13.2.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "effect": "^3.22.1"
+  }
+}

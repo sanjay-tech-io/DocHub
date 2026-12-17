@@ -1,0 +1,53 @@
+# Build from the repository root:
+#   docker build -f backend/Dockerfile -t docstore-backend .
+
+FROM node:26-trixie-slim AS base
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates openssl \
+  && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+
+# Package manifests only, so dependency layers are cached between code changes.
+FROM base AS manifests
+COPY package.json package-lock.json tsconfig.base.json ./
+COPY shared/package.json shared/
+COPY backend/package.json backend/
+COPY frontend/package.json frontend/
+
+FROM manifests AS build
+RUN npm ci --ignore-scripts --include-workspace-root \
+      --workspace @docstore/shared --workspace @docstore/backend \
+  && npm rebuild prisma @prisma/engines
+COPY shared shared
+COPY backend backend
+RUN npm run build:shared \
+  && npm run db:generate \
+  && npm run build -w @docstore/backend
+
+FROM manifests AS prod-deps
+RUN npm ci --ignore-scripts --omit=dev \
+      --workspace @docstore/shared --workspace @docstore/backend \
+  && npm rebuild prisma @prisma/engines
+
+FROM base AS runtime
+# LibreOffice converts Office files to PDF for previews. The fonts cover the common
+# Microsoft font substitutes and most scripts, including Indic ones.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends \
+    libreoffice-writer-nogui libreoffice-calc-nogui \
+    libreoffice-impress-nogui libreoffice-draw-nogui \
+    fonts-dejavu-core fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea \
+    fonts-noto-core tini \
+  && rm -rf /var/lib/apt/lists/*
+ENV NODE_ENV=production
+COPY --from=prod-deps /app ./
+COPY --from=build /app/shared/dist shared/dist
+COPY --from=build /app/backend/dist backend/dist
+COPY backend/prisma backend/prisma
+COPY backend/prisma.config.ts backend/
+COPY backend/scripts/measure-lo-memory.mjs backend/scripts/
+USER node
+EXPOSE 3000
+# tini reaps the processes LibreOffice leaves behind and forwards SIGTERM to Node.
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["node", "backend/dist/server.js"]

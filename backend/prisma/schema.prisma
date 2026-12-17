@@ -1,0 +1,247 @@
+// CHECK constraints, partial indexes and triggers cannot be written here.
+// They live in the SQL migration; see prisma/migrations.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  runtime                = "nodejs"
+  moduleFormat           = "esm"
+  importFileExtension    = "js"
+  generatedFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum DocumentKind {
+  PDF
+  OFFICE
+  IMAGE
+  OTHER
+
+  @@map("document_kind")
+}
+
+enum DocumentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+
+  @@map("document_status")
+}
+
+enum PreviewStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+  NOT_APPLICABLE
+
+  @@map("preview_status")
+}
+
+enum FileRole {
+  ORIGINAL
+  PREVIEW_AUTO
+  PREVIEW_SELLER
+  SAMPLE
+
+  @@map("file_role")
+}
+
+enum OrderStatus {
+  CREATED
+  PAID
+  REFUNDED
+  EXPIRED
+
+  @@map("order_status")
+}
+
+// Declared in lifecycle order: the database relies on it to stop status moving backwards.
+enum PaymentStatus {
+  CREATED
+  FAILED
+  AUTHORIZED
+  CAPTURED
+  REFUNDED
+
+  @@map("payment_status")
+}
+
+enum WebhookEventStatus {
+  RECEIVED
+  PROCESSED
+  IGNORED
+  FAILED
+
+  @@map("webhook_event_status")
+}
+
+enum GrantChannel {
+  BROWSER
+  EMAIL
+
+  @@map("grant_channel")
+}
+
+enum ActorType {
+  ADMIN
+  SYSTEM
+  BUYER
+  WEBHOOK
+  RECONCILER
+
+  @@map("actor_type")
+}
+
+model Document {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title            String
+  description      String         @default("")
+  kind             DocumentKind
+  pricePaise       Int            @map("price_paise")
+  currency         String         @default("INR") @db.Char(3)
+  status           DocumentStatus @default(DRAFT)
+  previewStatus    PreviewStatus  @default(PENDING) @map("preview_status")
+  previewError     String?        @map("preview_error")
+  previewAttempts  Int            @default(0) @map("preview_attempts")
+  previewStartedAt DateTime?      @map("preview_started_at") @db.Timestamptz(3)
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  publishedAt      DateTime?      @map("published_at") @db.Timestamptz(3)
+
+  files  DocumentFile[]
+  orders Order[]
+
+  @@index([status, createdAt(sort: Desc), id])
+  @@map("documents")
+}
+
+model DocumentFile {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  documentId String   @map("document_id") @db.Uuid
+  role       FileRole
+  storageKey String   @unique @map("storage_key")
+  fileName   String   @map("file_name")
+  mimeType   String   @map("mime_type")
+  sizeBytes  BigInt   @map("size_bytes")
+  sha256     String   @db.Char(64)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Restrict)
+
+  @@unique([documentId, role])
+  @@unique([documentId, sha256])
+  @@map("document_files")
+}
+
+model Order {
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  documentId      String      @map("document_id") @db.Uuid
+  buyerEmail      String      @map("buyer_email")
+  amountPaise     Int         @map("amount_paise")
+  currency        String      @default("INR") @db.Char(3)
+  status          OrderStatus @default(CREATED)
+  idempotencyKey  String      @unique @map("idempotency_key") @db.Uuid
+  requestHash     String      @map("request_hash") @db.Char(64)
+  razorpayOrderId String?     @unique @map("razorpay_order_id")
+  paidPaymentId   String?     @unique @map("paid_payment_id") @db.Uuid
+  paidAt          DateTime?   @map("paid_at") @db.Timestamptz(3)
+  refundedAt      DateTime?   @map("refunded_at") @db.Timestamptz(3)
+  expiredAt       DateTime?   @map("expired_at") @db.Timestamptz(3)
+
+  downloadEmailSentAt        DateTime? @map("download_email_sent_at") @db.Timestamptz(3)
+  downloadEmailAttempts      Int       @default(0) @map("download_email_attempts")
+  downloadEmailLastAttemptAt DateTime? @map("download_email_last_attempt_at") @db.Timestamptz(3)
+  downloadEmailLastError     String?   @map("download_email_last_error")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  document       Document        @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  payments       Payment[]       @relation("OrderPayments")
+  // The composite reference guarantees the paying payment belongs to this order.
+  paidPayment    Payment?        @relation("PaidPayment", fields: [paidPaymentId, id], references: [id, orderId], onDelete: Restrict, onUpdate: Restrict)
+  downloadGrants DownloadGrant[]
+
+  @@unique([paidPaymentId, id])
+  @@index([status, createdAt])
+  @@index([buyerEmail, createdAt])
+  @@index([documentId])
+  @@index([createdAt(sort: Desc)])
+  @@map("orders")
+}
+
+model Payment {
+  id                  String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId             String        @map("order_id") @db.Uuid
+  razorpayPaymentId   String        @unique @map("razorpay_payment_id")
+  status              PaymentStatus
+  amountPaise         Int           @map("amount_paise")
+  currency            String        @db.Char(3)
+  method              String?
+  errorCode           String?       @map("error_code")
+  errorDescription    String?       @map("error_description")
+  amountRefundedPaise Int           @default(0) @map("amount_refunded_paise")
+  capturedAt          DateTime?     @map("captured_at") @db.Timestamptz(3)
+  needsRefund         Boolean       @default(false) @map("needs_refund")
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  order    Order  @relation("OrderPayments", fields: [orderId], references: [id], onDelete: Restrict)
+  paidFor  Order? @relation("PaidPayment")
+
+  @@unique([id, orderId])
+  @@index([orderId])
+  @@map("payments")
+}
+
+model WebhookEvent {
+  id            String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId       String             @unique @map("event_id")
+  eventType     String             @map("event_type")
+  payload       Json
+  status        WebhookEventStatus @default(RECEIVED)
+  attempts      Int                @default(0)
+  lastAttemptAt DateTime?          @map("last_attempt_at") @db.Timestamptz(3)
+  nextAttemptAt DateTime           @default(now()) @map("next_attempt_at") @db.Timestamptz(3)
+  lastError     String?            @map("last_error")
+  receivedAt    DateTime           @default(now()) @map("received_at") @db.Timestamptz(3)
+  processedAt   DateTime?          @map("processed_at") @db.Timestamptz(3)
+
+  @@map("webhook_events")
+}
+
+model DownloadGrant {
+  id         String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId    String       @map("order_id") @db.Uuid
+  tokenHash  String       @unique @map("token_hash") @db.Char(64)
+  channel    GrantChannel
+  expiresAt  DateTime     @map("expires_at") @db.Timestamptz(3)
+  revokedAt  DateTime?    @map("revoked_at") @db.Timestamptz(3)
+  lastUsedAt DateTime?    @map("last_used_at") @db.Timestamptz(3)
+  useCount   Int          @default(0) @map("use_count")
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@map("download_grants")
+}
+
+model AuditLog {
+  id         BigInt    @id @default(autoincrement())
+  occurredAt DateTime  @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  actorType  ActorType @map("actor_type")
+  action     String
+  entityType String    @map("entity_type")
+  entityId   String?   @map("entity_id") @db.Uuid
+  requestId  String?   @map("request_id")
+  metadata   Json      @default("{}")
+
+  @@index([entityType, entityId, occurredAt])
+  @@index([occurredAt])
+  @@map("audit_log")
+}
