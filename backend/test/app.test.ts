@@ -20,7 +20,7 @@ async function setup(overrides: Partial<Database> = {}, trustProxy = env.TRUST_P
   });
   const ping = vi.fn(() => Promise.resolve());
   const close = vi.fn(() => Promise.resolve());
-  const db: Database = { ping, close, ...overrides };
+  const db = { ping, close, ...overrides } as Database;
   const logger = createLogger({ LOG_LEVEL: 'info', NODE_ENV: 'test' }, destination);
   const app = await buildApp({
     env: { ...env, TRUST_PROXY: trustProxy },

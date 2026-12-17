@@ -14,6 +14,8 @@ const tables = [
   'webhook_events',
   'download_grants',
   'audit_log',
+  'admin_sessions',
+  'uploads',
 ];
 let db: PGlite;
 
@@ -27,6 +29,7 @@ beforeAll(async () => {
   `);
   await db.exec(await read('20261216000000_init'));
   await db.exec(await read('20261217000000_enable_rls'));
+  await db.exec(await read('20261218000000_documents_phase2'));
 });
 afterAll(async () => {
   await db.close();

@@ -30,6 +30,24 @@ const envSchema = z.object({
     .string()
     .regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, 'must be a valid bucket name'),
   MAX_UPLOAD_BYTES: z.coerce.number().int().min(1).max(52_428_800).default(52_428_800),
+  // Which deployment this is. Written into a marker object in the bucket; the server refuses
+  // to start against a bucket marked for a different environment. Use one bucket per environment.
+  APP_ENVIRONMENT: z.enum(['development', 'production']),
+  // Single admin. Create the hash with `npm run admin:hash-password`.
+  ADMIN_PASSWORD_HASH: z
+    .string()
+    .regex(/^scrypt\$\d+\$\d+\$\d+\$[A-Za-z0-9+/=_-]+\$[A-Za-z0-9+/=_-]+$/, {
+      error: 'must be a hash made by `npm run admin:hash-password`',
+    }),
+  // Derives the CSRF token. Random, at least 32 characters.
+  SESSION_SECRET: z.string().min(32),
+  // Number of proxies that append to X-Forwarded-For before the request reaches the app,
+  // counted from the right. Admin calls go Vercel -> Render (2); public calls go straight
+  // to Render (1). Only used when TRUST_PROXY is set.
+  ADMIN_IP_HOPS: z.coerce.number().int().min(1).max(5).default(2),
+  PUBLIC_IP_HOPS: z.coerce.number().int().min(1).max(5).default(1),
+  // Path of the LibreOffice binary. The Docker image has it on the PATH.
+  SOFFICE_PATH: z.string().min(1).default('soffice'),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { fastify, LogController, type FastifyBaseLogger, type FastifyInstance } from 'fastify';
 import type { Env } from './config/env.js';
 import type { Database } from './lib/db.js';
+import { registerAdminRoutes } from './modules/admin/admin.routes.js';
+import { registerDocumentRoutes } from './modules/documents/documents.routes.js';
+import type { AppServices } from './services.js';
 import { createHealthRepository } from './modules/health/health.repository.js';
 import { registerHealthRoutes } from './modules/health/health.routes.js';
 import { createHealthService } from './modules/health/health.service.js';
@@ -9,10 +12,13 @@ import { registerErrorHandling } from './plugins/error-handler.js';
 import { registerSecurity } from './plugins/security.js';
 
 export interface AppDependencies {
-  env: Pick<Env, 'FRONTEND_ORIGIN' | 'TRUST_PROXY'>;
+  env: Pick<Env, 'FRONTEND_ORIGIN' | 'TRUST_PROXY'> &
+    Partial<Pick<Env, 'NODE_ENV' | 'ADMIN_IP_HOPS' | 'PUBLIC_IP_HOPS'>>;
   db: Database;
   logger: FastifyBaseLogger;
   readinessTimeoutMs?: number;
+  /** Left out in tests that only need the health endpoints. */
+  services?: AppServices;
 }
 
 export async function buildApp({
@@ -20,6 +26,7 @@ export async function buildApp({
   db,
   logger,
   readinessTimeoutMs = 2_000,
+  services,
 }: AppDependencies): Promise<FastifyInstance> {
   const app = fastify({
     loggerInstance: logger,
@@ -39,9 +46,30 @@ export async function buildApp({
     await db.close();
   });
 
-  await registerSecurity(app, env);
+  await registerSecurity(app, {
+    FRONTEND_ORIGIN: env.FRONTEND_ORIGIN,
+    TRUST_PROXY: env.TRUST_PROXY,
+    ADMIN_IP_HOPS: env.ADMIN_IP_HOPS ?? 2,
+    PUBLIC_IP_HOPS: env.PUBLIC_IP_HOPS ?? 1,
+  });
   registerErrorHandling(app);
   registerHealthRoutes(app, createHealthService(createHealthRepository(db), readinessTimeoutMs));
+
+  if (services) {
+    registerDocumentRoutes(app, services.documents);
+    registerAdminRoutes(app, {
+      auth: services.auth,
+      documents: services.documents,
+      uploads: services.uploads,
+      frontendOrigin: env.FRONTEND_ORIGIN,
+      production: env.NODE_ENV === 'production',
+      trustProxy: env.TRUST_PROXY !== '',
+      adminIpHops: env.ADMIN_IP_HOPS ?? 2,
+    });
+    app.addHook('onClose', async () => {
+      await services.previewWorker.stop();
+    });
+  }
 
   return app;
 }

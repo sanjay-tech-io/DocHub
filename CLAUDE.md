@@ -15,8 +15,8 @@ How to use: make an empty folder, save "Part A" as `CLAUDE.md` in it, open Claud
 
 ## File types
 The seller can sell any file type. The buyer always downloads the original, unchanged. The preview depends on the type:
-- PDF: page 1.
-- Word, Excel, PowerPoint, OpenDocument, text, CSV: convert to PDF with headless LibreOffice, preview page 1.
+- PDF: page 1, rendered to a compressed WebP image. A preview is always an image rendered from page 1, never a copied PDF page.
+- Word, Excel, PowerPoint, OpenDocument, text, CSV: convert to PDF with headless LibreOffice, then render page 1 to a WebP image.
 - Images: a small, watermarked version, never the original.
 - Anything else (ZIP, audio, video, CAD, code): no automatic preview. Show name, type, size and description, plus an optional sample file the seller uploads.
 - If a document has only one page, page 1 is the whole product: show a partial, watermarked image of it instead.
@@ -34,7 +34,7 @@ The seller can sell any file type. The buyer always downloads the original, unch
 
 ## Non-negotiable rules
 Security
-1. The original file is never sent to an unpaid visitor in any form. A separate preview file is generated at upload time.
+1. The original file is never sent to an unpaid visitor in any form. A separate preview image (WebP) is generated once, in the background, after upload. Files the seller uploads as a preview or sample are validated like any other upload.
 2. The bucket is private. Original downloads use signed URLs that expire in 60 seconds, issued only after a server-side entitlement check.
 3. Price is read from the database. Never trust an amount, price or payment status from the client.
 4. Secrets only in environment variables, validated at startup. Provide .env.example. Never log secrets, tokens or full emails.
@@ -62,7 +62,8 @@ Performance
 - API p95 under 200 ms for catalog and order status (warm server, excluding Razorpay calls).
 - Minimum database round trips, indexed queries, no N+1, paginate.
 - Generate previews once at upload, never per request. Cache them.
-- Files go to the buyer straight from storage by signed URL.
+- Files go to the buyer straight from storage by signed URL. A signed URL must stay valid for at least as long as any cached response that contains it.
+- Dev and production use separate buckets. Cleanup jobs delete only objects recorded in this database, never by listing the bucket.
 - Small frontend bundle, lazy load, no unnecessary packages.
 
 ## Way of working
@@ -84,7 +85,7 @@ Read CLAUDE.md. Do Phase 1 only. Plan first.
 ## Phase 2: documents and preview
 
 - Admin login (single admin, hashed password from env, secure session, rate limited).
-- Admin upload: detect the real file type from its content, limit size, store the original privately, generate the preview as described under File types (pdf-lib for PDF pages), store both. If any step fails, leave no half-created document. Handle encrypted or broken files cleanly. Always serve downloads as attachments so an uploaded HTML or SVG file cannot run in the browser.
+- Admin upload: detect the real file type from its content, limit size, the browser uploads the original straight to storage through a short-lived signed URL into a temporary prefix (admin only); the API checks the real size and type by streaming the object and moves it to `originals/` only if it passes; failed or abandoned uploads are deleted. Generate the WebP preview as described under File types, in the background, and store both. If any step fails, leave no half-created document. Handle encrypted or broken files cleanly. Always serve downloads as attachments so an uploaded HTML or SVG file cannot run in the browser.
 - Public APIs: list documents, document detail, preview.
 - Frontend (basic, unstyled is fine): upload form, list, View showing page 1 and locked placeholders.
 - Test each file type, including a one-page document, and that no public endpoint can return the original file.

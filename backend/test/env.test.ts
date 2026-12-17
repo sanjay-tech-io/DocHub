@@ -10,6 +10,9 @@ const valid = {
   SUPABASE_S3_ACCESS_KEY_ID: 'key-id',
   SUPABASE_S3_SECRET_ACCESS_KEY: 'very-secret-value',
   STORAGE_BUCKET: 'docstore-private',
+  APP_ENVIRONMENT: 'development',
+  ADMIN_PASSWORD_HASH: 'scrypt$16384$8$1$c2FsdHNhbHQ$aGFzaGhhc2g',
+  SESSION_SECRET: 'a-long-random-secret-of-at-least-32-characters',
 };
 
 describe('loadEnv', () => {
@@ -18,6 +21,16 @@ describe('loadEnv', () => {
     expect(env.PORT).toBe(3000);
     expect(env.TRUST_PROXY).toBe('');
     expect(env.MAX_UPLOAD_BYTES).toBe(50 * 1024 * 1024);
+    expect(env.ADMIN_IP_HOPS).toBe(2);
+    expect(env.PUBLIC_IP_HOPS).toBe(1);
+  });
+
+  it('rejects a weak session secret and a password that is not a hash', () => {
+    expect(() => loadEnv({ ...valid, SESSION_SECRET: 'short' })).toThrow(/SESSION_SECRET/);
+    expect(() => loadEnv({ ...valid, ADMIN_PASSWORD_HASH: 'hunter2' })).toThrow(
+      /ADMIN_PASSWORD_HASH/,
+    );
+    expect(() => loadEnv({ ...valid, APP_ENVIRONMENT: 'staging' })).toThrow(/APP_ENVIRONMENT/);
   });
 
   it('names every missing variable', () => {

@@ -57,3 +57,58 @@ The Phase 1 schema supports all of these and enforces part of them. The behaviou
 - Run `npm run db:migrate` (with `DIRECT_URL`) as the pre-deploy step.
 - Use `/health` as the Render health check, not `/ready`, so health polling does not keep the
   database awake.
+
+## Phase 2 decisions (17 December 2026)
+
+- **Previews are WebP images rendered from page 1**, never a copied PDF page. Multi-page documents
+  get page 1 at reduced size. A one-page document and every image get a cropped, watermarked image.
+  Rendering runs in a worker thread with a time limit and memory limit, never on the API's event loop.
+- **Seller previews and samples are validated** like originals: real type from content, extension
+  must match, size caps. A seller preview must be an image and is re-encoded to WebP. A sample is
+  always served as an attachment and may not be byte-identical to the original.
+- **Uploads go from the browser to storage** with a signed PUT URL into `tmp/`. Only a logged-in
+  admin can request one. The signed size is fixed. `complete` streams the object to check the real
+  size and type, then copies it to `originals/` and deletes the temporary object. Nothing under
+  `tmp/` is ever served. Whether Supabase's S3 endpoint answers browser CORS preflight is unconfirmed;
+  `npm run check:services` tests it, and the bucket may need a CORS rule if it fails.
+- **Cleanup never lists the bucket.** Every object the server writes or signs is first recorded in the
+  `uploads` table. The sweeper deletes only recorded objects that never became a `document_files`
+  row. Use a separate bucket for development and production; the bucket also holds a marker object
+  and the server refuses to start against a bucket marked for another environment.
+- **Admin session**: an opaque random token in a first-party cookie (`__Host-` in production), only
+  its hash stored. Vercel rewrites `/api/*` to Render so the cookie works when third-party cookies
+  are blocked. CSRF: `Origin` must equal `FRONTEND_ORIGIN`, plus an `x-csrf-token` header derived
+  from the session. Only admin calls go through the rewrite; public calls go straight to Render.
+- **Login limits**: block per client IP (5 failures in 15 minutes). A global failure count only adds a
+  delay (at most 2 s) and never locks the account. A second counter keyed by the address the Render
+  proxy actually saw blocks only at a high threshold, so rotating a forged `X-Forwarded-For` does not
+  help an attacker.
+- **Client IP**: read by counting from the right of `X-Forwarded-For` (`ADMIN_IP_HOPS`, 2 behind
+  Vercel and Render; `PUBLIC_IP_HOPS`, 1 for direct calls to Render). Entries to the left are
+  ignored, so a forged value cannot be chosen by the client. Vercel documents that it overwrites
+  `X-Forwarded-For`. Render's behaviour is not documented well: **verify the hop counts on the
+  deployed system in Phase 5** (log the peer and client address from a test login).
+- **Signed preview URLs** are issued with a signing time rounded down to the hour and valid for two
+  hours, so the URL is stable within the hour and always has at least one hour left. Cached
+  responses that contain one live for at most 5 minutes.
+- **Stuck conversions**: a job is stale after 150 s (the conversion limit is 60 s, plus margin).
+  Stale or transiently failed jobs go back to `PENDING`; after 3 attempts the document is `FAILED`
+  with a reason. Permanent failures (encrypted, corrupt, unsafe) fail at once. A job that finishes
+  after being recovered is ignored (attempt number check).
+- **Unsafe files**: Office/OpenDocument zips are inspected from their directory before anything is
+  opened (entry count, total size, ratio, path escapes), and again when the preview job runs, which
+  also unpacks every part with its declared size as a hard cap (a directory that lies is refused).
+  Files with macros, or with links to outside content other than plain hyperlinks, get no
+  automatic preview (the job fails with a reason; the seller uploads their own preview, and the
+  original is still sold unchanged). Macros are also disabled and link updates turned off in the
+  LibreOffice profile as a second layer. Old binary Office files (.doc, .xls, .ppt) cannot be
+  inspected, so only that second layer protects those. Images over 80 megapixels are refused.
+  Passwords, macros and links are never echoed in a reason.
+- **Untested without Docker**: real LibreOffice conversion, macro/link settings in its profile, fonts,
+  and the image itself. The conversion tests use a stub converter.
+- **Not covered by tests**: an encrypted PDF (the code maps pdf.js's password error to a clear
+  reason, but no encrypted fixture exists; a damaged PDF is tested), the LibreOffice profile keys,
+  and the Render hop counts. Seller preview rendering uses memory in the API process; the render
+  worker's heap is capped but native image memory is not.
+- **Preview rendering cost**: one 80-megapixel-limit image or PDF page is decoded at a time, in a
+  worker thread. Measure on the real instance in Phase 5.

@@ -15,7 +15,9 @@ import { loadDotEnv } from '../src/config/dotenv.js';
 import { loadEnv } from '../src/config/env.js';
 import { pgConnectionConfig } from '../src/lib/db.js';
 import { scrub } from '../src/lib/scrub.js';
+import { createObjectStorage } from '../src/lib/object-storage.js';
 import { createStorageClient } from '../src/lib/storage.js';
+import { previewSigning } from '../src/modules/documents/preview-url.js';
 
 loadDotEnv();
 const env = loadEnv(process.env);
@@ -128,6 +130,140 @@ await check('Storage: unsigned and public-path requests are refused', async () =
     const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
     if (response.ok) throw new Error('storage answered a request with no signature');
   }
+});
+
+const objectStorage = createObjectStorage(storage, env.STORAGE_BUCKET);
+const uploadKey = `healthcheck/upload-${randomUUID()}`;
+const origin = env.FRONTEND_ORIGIN;
+
+await check('Storage: copy, size lookup and ranged read (used to accept an upload)', async () => {
+  const from = `healthcheck/from-${randomUUID()}`;
+  const to = `healthcheck/to-${randomUUID()}`;
+  try {
+    await objectStorage.put(from, Buffer.from('0123456789'), 'application/octet-stream');
+    await objectStorage.copy(from, to);
+    if ((await objectStorage.head(to))?.size !== 10) throw new Error('the copy has the wrong size');
+    if ((await objectStorage.readRange(to, 2, 4)).toString() !== '234')
+      throw new Error('ranged read is wrong');
+    if ((await objectStorage.head(`healthcheck/missing-${randomUUID()}`)) !== null)
+      throw new Error('a missing object was reported present');
+    const chunks: Buffer[] = [];
+    for await (const chunk of await objectStorage.read(to))
+      chunks.push(Buffer.from(chunk as Uint8Array));
+    if (Buffer.concat(chunks).toString() !== '0123456789') throw new Error('streamed read differs');
+  } finally {
+    await objectStorage.delete(from);
+    await objectStorage.delete(to);
+  }
+});
+
+await check('Signed upload: PUT with the signed size and type is accepted', async () => {
+  const body = Buffer.from('signed-upload-ok');
+  try {
+    const signed = await objectStorage.presignUpload(uploadKey, {
+      size: body.length,
+      expiresInSeconds: 120,
+    });
+    const response = await fetch(signed.url, {
+      method: 'PUT',
+      headers: signed.headers,
+      body,
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) throw new Error(`PUT returned HTTP ${response.status}`);
+    const stored = await objectStorage.head(uploadKey);
+    if (stored?.size !== body.length)
+      throw new Error('the object did not arrive with the right size');
+  } finally {
+    await objectStorage.delete(uploadKey);
+  }
+});
+
+await check('Signed upload: a different size than the one signed is refused', async () => {
+  try {
+    const signed = await objectStorage.presignUpload(uploadKey, { size: 5, expiresInSeconds: 120 });
+    const response = await fetch(signed.url, {
+      method: 'PUT',
+      headers: signed.headers,
+      body: Buffer.alloc(500),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (response.ok) throw new Error('storage accepted 500 bytes for a URL signed for 5');
+  } finally {
+    await objectStorage.delete(uploadKey);
+  }
+});
+
+await check(`Signed upload: browser CORS preflight allows PUT from ${origin}`, async () => {
+  const signed = await objectStorage.presignUpload(uploadKey, { size: 5, expiresInSeconds: 120 });
+  const preflight = await fetch(signed.url, {
+    method: 'OPTIONS',
+    headers: {
+      origin,
+      'access-control-request-method': 'PUT',
+      'access-control-request-headers': 'content-type',
+    },
+    signal: AbortSignal.timeout(15_000),
+  });
+  const allowedOrigin = preflight.headers.get('access-control-allow-origin');
+  const allowedMethods = preflight.headers.get('access-control-allow-methods') ?? '';
+  if (
+    !preflight.ok ||
+    (allowedOrigin !== '*' && allowedOrigin !== origin) ||
+    !/PUT|\*/i.test(allowedMethods)
+  ) {
+    throw new Error(
+      `the preflight answered HTTP ${preflight.status}, allow-origin "${allowedOrigin ?? 'none'}", allow-methods "${allowedMethods || 'none'}". ` +
+        'Browser uploads will fail. Look for a CORS setting on the Supabase bucket or project; if there is none, ' +
+        'the upload must go through the backend instead (tell me).',
+    );
+  }
+});
+
+await check('Signed upload: the real PUT response carries CORS headers', async () => {
+  const body = Buffer.from('cors');
+  try {
+    const signed = await objectStorage.presignUpload(uploadKey, {
+      size: body.length,
+      expiresInSeconds: 120,
+    });
+    const response = await fetch(signed.url, {
+      method: 'PUT',
+      headers: { ...signed.headers, origin },
+      body,
+      signal: AbortSignal.timeout(15_000),
+    });
+    const allowed = response.headers.get('access-control-allow-origin');
+    if (allowed !== '*' && allowed !== origin) {
+      throw new Error(
+        `no access-control-allow-origin for ${origin} (got "${allowed ?? 'none'}"); the browser would hide the result`,
+      );
+    }
+  } finally {
+    await objectStorage.delete(uploadKey);
+  }
+});
+
+await check(
+  'Signed preview URL: signed at the start of the hour, valid for two hours',
+  async () => {
+    await storage.send(new PutObjectCommand({ ...object, Body: 'ok' }));
+    try {
+      const { signingDate, expiresInSeconds } = previewSigning(new Date());
+      const url = await objectStorage.presignDownload(key, { expiresInSeconds, signingDate });
+      const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+      if (!response.ok)
+        throw new Error(`HTTP ${response.status}: storage rejects a URL signed in the past`);
+    } finally {
+      await storage.send(new DeleteObjectCommand(object));
+    }
+  },
+);
+
+await check('Signed upload targets under tmp/ cannot be read without a signature', async () => {
+  const url = `${env.SUPABASE_S3_ENDPOINT}/${env.STORAGE_BUCKET}/tmp/${randomUUID()}`;
+  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+  if (response.ok) throw new Error('storage answered an unsigned request');
 });
 
 storage.destroy();

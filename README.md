@@ -51,6 +51,23 @@ npm run check:services
 
 Every line of the second command should say `PASS`.
 
+### 4. Seller login and environment (Phase 2)
+
+Add these to `.env` (see `.env.example`):
+
+1. `APP_ENVIRONMENT=development`. Use a **different bucket** for production with
+   `APP_ENVIRONMENT=production`. The server writes a marker into the bucket and refuses to start
+   against a bucket marked for the other environment.
+2. Run `npm run admin:hash-password`, type your seller password (12+ characters) and paste the line
+   it prints into `.env` as `ADMIN_PASSWORD_HASH`. Keep the single quotes.
+3. `SESSION_SECRET`: any random string of 32+ characters.
+4. Run `npm run db:migrate` again (it adds the Phase 2 tables), then `npm run check:services`. The
+   "Signed upload" lines check browser uploads and CORS against your real bucket.
+
+The seller area is at `http://localhost:5173/#/admin`. In development Vite forwards `/api/*` to the
+backend. On Vercel, edit `frontend/vercel.json` and replace `REPLACE-WITH-YOUR-RENDER-SERVICE` with
+your Render address so the same forwarding happens there (this keeps the login cookie first-party).
+
 ## Run it
 
 In two terminals:

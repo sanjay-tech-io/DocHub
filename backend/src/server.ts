@@ -4,6 +4,9 @@ import { loadDotEnv } from './config/dotenv.js';
 import { loadEnv, type Env } from './config/env.js';
 import { createDatabase } from './lib/db.js';
 import { createLogger } from './lib/logger.js';
+import { assertBucketEnvironment, createObjectStorage } from './lib/object-storage.js';
+import { createStorageClient } from './lib/storage.js';
+import { createServices } from './services.js';
 
 loadDotEnv();
 
@@ -16,11 +19,17 @@ try {
 }
 
 const logger = createLogger(env);
-const app = await buildApp({
-  env,
-  db: createDatabase(env.DATABASE_URL, env.DATABASE_CA_PATH),
-  logger,
-});
+const db = createDatabase(env.DATABASE_URL, env.DATABASE_CA_PATH);
+const storage = createObjectStorage(createStorageClient(env), env.STORAGE_BUCKET);
+// Refuse to run against another environment's bucket.
+try {
+  await assertBucketEnvironment(storage, env.APP_ENVIRONMENT);
+} catch (error) {
+  logger.fatal({ err: error }, 'storage bucket check failed');
+  process.exit(1);
+}
+const services = createServices({ prisma: db.prisma, storage, logger, env });
+const app = await buildApp({ env, db, logger, services });
 
 // On SIGTERM/SIGINT or a crash: stop accepting requests, finish the ones in flight,
 // close the database pool, then exit.
@@ -32,3 +41,12 @@ closeWithGrace({ delay: 10_000 }, async ({ signal, err }) => {
 });
 
 await app.listen({ host: env.HOST, port: env.PORT });
+
+services.previewWorker.start();
+// Remove abandoned uploads and expired sessions. Only objects this server recorded are touched.
+const sweeper = setInterval(() => {
+  services.uploads.sweep().catch((error: unknown) => {
+    logger.error({ err: error }, 'sweep failed');
+  });
+}, 10 * 60_000);
+sweeper.unref();

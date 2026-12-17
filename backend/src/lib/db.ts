@@ -6,6 +6,8 @@ import type { PoolConfig } from 'pg';
 import { PrismaClient } from '../generated/prisma/client.js';
 
 export interface Database {
+  /** The Prisma client. Only repositories use it. */
+  readonly prisma: PrismaClient;
   /** Resolves if the database answers a trivial query. */
   ping(): Promise<void>;
   close(): Promise<void>;
@@ -53,6 +55,7 @@ export function createPrismaClient(connectionString: string, caPath?: string): P
 export function createDatabase(connectionString: string, caPath?: string): Database {
   const prisma = createPrismaClient(connectionString, caPath);
   return {
+    prisma,
     async ping() {
       await prisma.$queryRaw`SELECT 1`;
     },
