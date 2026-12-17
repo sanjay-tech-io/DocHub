@@ -5,7 +5,7 @@ import { PreviewImage } from '../components/PreviewImage.js';
 import { formatPrice, formatSize, kindLabel, pageLabel } from '../format.js';
 import { Spinner, WarningIcon } from '../icons.js';
 
-const badge = 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold';
+const badge = 'badge';
 
 const STATUS_STYLE: Record<string, string> = {
   PUBLISHED: 'bg-brand-soft text-brand-dark',
@@ -73,12 +73,12 @@ function ExtraFile({
             if (file) mutation.mutate(file);
             event.target.value = '';
           }}
-          className="mt-1 block w-full text-sm font-normal"
+          className="mt-2 block w-full text-sm font-normal"
         />
       </label>
-      {mutation.isPending && <p className="mt-1 text-sm text-ink-soft">Uploading and checking…</p>}
+      {mutation.isPending && <p className="mt-2 text-sm text-ink-soft">Uploading and checking…</p>}
       {mutation.isError && (
-        <p role="alert" className="mt-1 text-sm font-medium text-danger">
+        <p role="alert" className="mt-2 text-sm text-danger">
           {mutation.error.message}
         </p>
       )}
@@ -86,8 +86,7 @@ function ExtraFile({
   );
 }
 
-const button =
-  'rounded-full border px-4 py-1.5 text-sm font-semibold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50';
+const button = 'btn';
 
 export function DocumentRow({
   document,
@@ -106,17 +105,17 @@ export function DocumentRow({
   const pages = pageLabel(document.pageCount);
 
   return (
-    <li className="animate-fade-up rounded-2xl border border-line bg-card p-4 shadow-sm">
+    <li className="animate-fade-up rounded-md border border-line bg-card p-4">
       <div className="flex gap-4">
         <PreviewImage
           src={document.previewPath ? `/api${document.previewPath}` : null}
           alt={`Preview of ${document.title}`}
-          className="h-28 w-24 shrink-0 rounded-lg border border-line"
+          className="h-32 w-24 shrink-0 rounded-sm border border-line"
           imageClassName="object-cover object-top"
         />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-base font-semibold">{document.title}</h3>
-          <p className="mt-0.5 text-sm text-ink-soft">
+          <h3 className="truncate font-serif text-base font-semibold">{document.title}</h3>
+          <p className="mt-1 text-sm text-ink-soft">
             {kindLabel(document.kind, document.fileName)} · {formatSize(document.sizeBytes)}
             {pages ? ` · ${pages}` : ''} ·{' '}
             <span className="font-semibold text-gold-ink">{formatPrice(document.pricePaise)}</span>
@@ -135,16 +134,13 @@ export function DocumentRow({
       </div>
 
       {document.previewError && (
-        <p
-          role="alert"
-          className="mt-3 flex items-start gap-2 rounded-xl bg-danger-soft p-3 text-sm text-danger"
-        >
-          <WarningIcon className="mt-0.5 shrink-0" width={18} height={18} />
+        <p role="alert" className="alert alert-danger mt-4">
+          <WarningIcon className="shrink-0" width={16} height={16} />
           {document.previewError}
         </p>
       )}
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         {document.status !== 'PUBLISHED' && (
           <button
             type="button"
@@ -153,7 +149,7 @@ export function DocumentRow({
             onClick={() => {
               act.mutate('publish');
             }}
-            className={`${button} border-brand bg-brand text-white hover:bg-brand-dark`}
+            className={`${button} btn-primary`}
           >
             Publish
           </button>
@@ -165,7 +161,7 @@ export function DocumentRow({
             onClick={() => {
               act.mutate('archive');
             }}
-            className={`${button} border-line hover:border-ink`}
+            className={`${button} btn-secondary`}
           >
             Archive
           </button>
@@ -177,21 +173,21 @@ export function DocumentRow({
             onClick={() => {
               act.mutate('retry-preview');
             }}
-            className={`${button} border-line hover:border-ink`}
+            className={`${button} btn-secondary`}
           >
             Try the preview again
           </button>
         )}
       </div>
       {act.isError && (
-        <p role="alert" className="mt-2 text-sm font-medium text-danger">
+        <p role="alert" className="mt-2 text-sm text-danger">
           {act.error.message}
         </p>
       )}
 
-      <details className="mt-3 text-sm">
+      <details className="mt-4 text-sm">
         <summary className="cursor-pointer font-semibold text-brand-dark">More options</summary>
-        <div className="mt-3 space-y-4">
+        <div className="mt-4 space-y-4">
           {document.kind !== 'OTHER' && (
             <ExtraFile
               document={document}

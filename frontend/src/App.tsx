@@ -25,12 +25,15 @@ function useHash(): string {
 
 function Logo() {
   return (
-    <a href="#/" className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
+    <a
+      href="#/"
+      className="flex items-center gap-2 font-serif text-xl font-semibold tracking-tight"
+    >
       <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
-        <rect x="5" y="3" width="20" height="26" rx="4" fill="#0f766e" />
-        <rect x="10" y="9" width="10" height="2.500" rx="1.250" fill="#fff" />
-        <rect x="10" y="14" width="10" height="2.500" rx="1.250" fill="#fff" opacity="0.7" />
-        <rect x="10" y="19" width="6" height="2.500" rx="1.250" fill="#f59e0b" />
+        <rect x="5" y="3" width="20" height="26" rx="2" fill="#0f766e" />
+        <rect x="10" y="9" width="10" height="2" fill="#fff" />
+        <rect x="10" y="14" width="10" height="2" fill="#fff" opacity="0.7" />
+        <rect x="10" y="19" width="6" height="2" fill="#f59e0b" />
       </svg>
       DocStore
     </a>
@@ -62,7 +65,7 @@ export function App() {
           <div
             role="status"
             aria-label="Loading"
-            className="animate-shimmer h-40 rounded-2xl bg-line/70"
+            className="animate-shimmer h-40 rounded-md bg-line/70"
           />
         }
       >
@@ -79,16 +82,16 @@ export function App() {
           event.preventDefault();
           document.getElementById('main')?.focus();
         }}
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-20 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-20 focus:rounded-sm focus:bg-ink focus:px-4 focus:py-2 focus:text-white"
       >
         Skip to content
       </a>
       <header className="border-b border-line bg-paper/90">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
           <Logo />
           <a
             href="#/admin"
-            className="rounded-full px-3 py-1.5 text-sm font-semibold text-ink-soft transition hover:bg-brand-soft hover:text-brand-dark"
+            className="rounded-sm px-2 py-2 text-sm font-semibold text-ink-soft transition-colors hover:text-brand-dark"
           >
             Seller
           </a>
@@ -97,8 +100,8 @@ export function App() {
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 outline-none">
         {page}
       </main>
-      <footer className="mt-12 border-t border-line bg-card">
-        <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-8 text-sm text-ink-soft sm:flex-row sm:items-center sm:justify-between">
+      <footer className="mt-16 border-t border-line bg-card">
+        <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-8 text-sm text-ink-soft sm:flex-row sm:items-center sm:justify-between">
           <div>
             <Logo />
             <p className="mt-2 max-w-sm">
@@ -111,7 +114,7 @@ export function App() {
               Seller sign in
             </a>
             <p role="status" className="flex items-center gap-2">
-              <span aria-hidden="true" className={`size-2 rounded-full ${dot}`} />
+              <span aria-hidden="true" className={`size-2 ${dot}`} />
               {status}
             </p>
           </div>

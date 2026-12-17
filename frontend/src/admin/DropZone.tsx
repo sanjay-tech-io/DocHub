@@ -35,7 +35,7 @@ export function DropZone({
         setDragging(false);
       }}
       onDrop={drop}
-      className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-8 text-center transition has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
+      className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed p-8 text-center transition has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
         dragging
           ? 'border-brand bg-brand-soft'
           : file
@@ -56,7 +56,7 @@ export function DropZone({
       />
       {file ? (
         <>
-          <span className="flex size-10 items-center justify-center rounded-full bg-brand text-white">
+          <span className="flex size-10 items-center justify-center rounded-sm bg-brand text-white">
             <CheckIcon />
           </span>
           <span className="max-w-full break-all text-base font-semibold">{file.name}</span>
@@ -66,7 +66,7 @@ export function DropZone({
         </>
       ) : (
         <>
-          <span className="flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand-dark">
+          <span className="flex size-12 items-center justify-center rounded-sm bg-brand-soft text-brand-dark">
             <UploadIcon width={26} height={26} />
           </span>
           <span className="text-base font-semibold">

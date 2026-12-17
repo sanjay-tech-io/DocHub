@@ -24,7 +24,7 @@ export function PreviewImage({
     <div className={`relative overflow-hidden bg-brand-soft/50 ${className}`}>
       {state === 'loading' && <div className="animate-shimmer absolute inset-0 bg-line/70" />}
       {state === 'error' || !src ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-sm text-ink-soft">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm text-ink-soft">
           <LockIcon className="text-gold" width={24} height={24} />
           <span>No preview image</span>
         </div>

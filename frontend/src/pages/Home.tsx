@@ -39,21 +39,25 @@ export function Home() {
 
   return (
     <>
-      <section className="grid items-center gap-8 py-8 sm:py-12 md:grid-cols-[1.2fr_1fr]">
+      <section className="grid items-center gap-8 py-8 sm:py-16 md:grid-cols-[1.2fr_1fr]">
         <div className="animate-fade-up">
-          <p className="text-sm font-semibold uppercase tracking-wide text-brand">
+          <p className="text-xs font-semibold uppercase tracking-widest text-brand">
             Documents, templates and files
           </p>
-          <h1 className="mt-3 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-            See the first page. <span className="text-brand">Pay once.</span> Download the original.
+          <h1 className="mt-2 text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
+            See the first page.{' '}
+            <span className="underline decoration-brand decoration-2 underline-offset-8">
+              Pay once.
+            </span>{' '}
+            Download the original.
           </h1>
-          <p className="mt-4 max-w-xl text-lg text-ink-soft">
+          <p className="mt-4 max-w-xl text-base text-ink-soft sm:text-lg">
             Browse guides, reports, spreadsheets and design files from the seller. Look at the first
             page of each one before you decide, then buy and download the full, unchanged file.
           </p>
           <form
             role="search"
-            className="mt-6 flex max-w-xl items-center gap-2 rounded-full border border-line bg-card px-4 py-2 shadow-sm transition focus-within:border-brand focus-within:shadow-md"
+            className="mt-6 flex h-12 max-w-xl items-center gap-2 rounded-sm border border-line bg-card pl-4 pr-1 transition-colors focus-within:border-brand"
             onSubmit={(event) => {
               event.preventDefault();
               document.getElementById('documents')?.scrollIntoView({ behavior: 'smooth' });
@@ -72,44 +76,43 @@ export function Home() {
               }}
               placeholder="Search by title or description"
               autoComplete="off"
-              className="min-w-0 flex-1 bg-transparent py-1 text-base outline-none placeholder:text-ink-soft/70 focus-visible:outline-none"
+              className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-soft/70 focus-visible:outline-none"
             />
-            <button
-              type="submit"
-              className="rounded-full bg-brand px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-brand-dark active:scale-95"
-            >
+            <button type="submit" className="btn btn-primary">
               Search
             </button>
           </form>
         </div>
-        <div className="hidden justify-center sm:flex">
+        <div className="hidden justify-center sm:flex" aria-hidden="false">
           <HeroArt />
         </div>
       </section>
 
       <section aria-labelledby="how-heading" className="py-8">
-        <h2 id="how-heading" className="text-2xl font-bold">
+        <h2 id="how-heading" className="text-2xl font-semibold">
           How it works
         </h2>
-        <ol className="mt-5 grid gap-4 sm:grid-cols-3">
+        <ol className="mt-6 divide-y divide-line border-y border-line sm:grid sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           {STEPS.map((step, index) => (
-            <li key={step.title} className="rounded-2xl border border-line bg-card p-5 shadow-sm">
-              <span
-                aria-hidden="true"
-                className="flex size-9 items-center justify-center rounded-full bg-brand text-sm font-bold text-white"
-              >
+            <li
+              key={step.title}
+              className="flex gap-4 py-6 sm:block sm:px-6 sm:first:pl-0 sm:last:pr-0"
+            >
+              <span aria-hidden="true" className="font-serif text-2xl font-semibold text-brand">
                 {index + 1}
               </span>
-              <h3 className="mt-3 text-lg font-semibold">{step.title}</h3>
-              <p className="mt-1 text-ink-soft">{step.text}</p>
+              <div>
+                <h3 className="text-lg font-semibold sm:mt-2">{step.title}</h3>
+                <p className="mt-2 text-ink-soft">{step.text}</p>
+              </div>
             </li>
           ))}
         </ol>
       </section>
 
-      <section id="documents" aria-labelledby="documents-heading" className="scroll-mt-6 py-8">
+      <section id="documents" aria-labelledby="documents-heading" className="scroll-mt-8 py-8">
         <div className="flex items-baseline justify-between gap-4">
-          <h2 id="documents-heading" className="text-2xl font-bold">
+          <h2 id="documents-heading" className="text-2xl font-semibold">
             {term ? `Results for “${term}”` : 'Browse documents'}
           </h2>
           {query.isSuccess && all.length > 0 && (
@@ -119,9 +122,9 @@ export function Home() {
           )}
         </div>
 
-        <div className="mt-5">
+        <div className="mt-6">
           {query.isPending && (
-            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading documents">
+            <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading documents">
               {Array.from({ length: 6 }, (_, index) => (
                 <CardSkeleton key={index} />
               ))}
@@ -131,7 +134,7 @@ export function Home() {
           {query.isError && (
             <div
               role="alert"
-              className="flex flex-col items-start gap-3 rounded-2xl border border-danger/30 bg-danger-soft p-5"
+              className="flex flex-col items-start gap-4 rounded-md border border-danger/30 bg-danger-soft p-6"
             >
               <p className="flex items-center gap-2 font-semibold text-danger">
                 <WarningIcon /> The documents could not be loaded.
@@ -140,7 +143,7 @@ export function Home() {
               <button
                 type="button"
                 onClick={() => void query.refetch()}
-                className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-ink/85 active:scale-95"
+                className="btn border-ink bg-ink text-white hover:bg-ink/85"
               >
                 Try again
               </button>
@@ -148,7 +151,7 @@ export function Home() {
           )}
 
           {query.isSuccess && all.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-line bg-card p-8 text-center">
+            <div className="rounded-md border border-dashed border-line bg-card p-8 text-center">
               <p className="text-lg font-semibold">Nothing here yet</p>
               <p className="mt-1 text-ink-soft">
                 No documents have been published. Please check back soon.
@@ -157,7 +160,7 @@ export function Home() {
           )}
 
           {query.isSuccess && all.length > 0 && shown.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-line bg-card p-8 text-center">
+            <div className="rounded-md border border-dashed border-line bg-card p-8 text-center">
               <p className="text-lg font-semibold">No documents match “{term}”</p>
               <p className="mt-1 text-ink-soft">Try fewer or different words.</p>
               <button
@@ -165,7 +168,7 @@ export function Home() {
                 onClick={() => {
                   setSearch('');
                 }}
-                className="mt-4 rounded-full border border-line px-4 py-2 text-sm font-semibold transition hover:border-brand active:scale-95"
+                className="btn btn-secondary mt-4"
               >
                 Clear search
               </button>
@@ -173,7 +176,7 @@ export function Home() {
           )}
 
           {shown.length > 0 && (
-            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Documents">
+            <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-label="Documents">
               {shown.map((item, index) => (
                 <DocumentCard key={item.id} item={item} index={index} />
               ))}
@@ -181,7 +184,7 @@ export function Home() {
           )}
 
           {query.hasNextPage && (
-            <div className="mt-6 text-center">
+            <div className="mt-8 text-center">
               {term && (
                 <p className="mb-2 text-sm text-ink-soft">
                   Search covers the documents loaded so far.
@@ -191,7 +194,7 @@ export function Home() {
                 type="button"
                 disabled={query.isFetchingNextPage}
                 onClick={() => void query.fetchNextPage()}
-                className="rounded-full border border-line bg-card px-5 py-2 font-semibold transition hover:border-brand active:scale-95 disabled:opacity-60"
+                className="btn btn-secondary"
               >
                 {query.isFetchingNextPage ? 'Loading…' : 'Load more'}
               </button>

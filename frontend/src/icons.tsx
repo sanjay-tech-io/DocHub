@@ -91,60 +91,82 @@ export const Spinner = (props: IconProps) => (
   </Icon>
 );
 
-/** The hero picture: a page with its first part visible and the rest locked. */
+/**
+ * The hero picture: a page with its first part visible and the rest locked. The stack floats
+ * about 10px over 6 seconds. The two back sheets are a little out of phase, and the shadow on
+ * the ground shrinks and fades as the stack rises. Only transform and opacity animate, and
+ * the global reduced-motion rule stops all of it.
+ */
 export function HeroArt() {
   return (
     <svg
-      viewBox="0 0 320 300"
+      viewBox="0 0 320 320"
       role="img"
       aria-label="A document with its first page visible and the rest locked"
-      className="h-auto w-full max-w-sm"
+      className="h-auto w-full max-w-sm overflow-visible"
     >
-      <rect
-        x="62"
-        y="34"
-        width="190"
-        height="236"
-        rx="14"
-        fill="#d5efeb"
-        transform="rotate(7 157 152)"
+      <ellipse
+        cx="152"
+        cy="298"
+        rx="88"
+        ry="8"
+        fill="#0f1f3d"
+        className="animate-ground"
+        style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
       />
-      <rect
-        x="48"
-        y="28"
-        width="190"
-        height="236"
-        rx="14"
-        fill="#fff3d1"
-        transform="rotate(-5 143 146)"
-      />
-      <rect
-        x="56"
-        y="22"
-        width="190"
-        height="236"
-        rx="14"
-        fill="#ffffff"
-        stroke="#e4e0d5"
-        strokeWidth="2"
-      />
-      <rect x="76" y="46" width="90" height="10" rx="5" fill="#0f1f3d" />
-      <rect x="76" y="68" width="150" height="6" rx="3" fill="#4a5875" opacity="0.5" />
-      <rect x="76" y="82" width="140" height="6" rx="3" fill="#4a5875" opacity="0.5" />
-      <rect x="76" y="96" width="150" height="6" rx="3" fill="#4a5875" opacity="0.5" />
-      <rect x="76" y="110" width="110" height="6" rx="3" fill="#4a5875" opacity="0.5" />
-      <rect x="57" y="140" width="188" height="117" rx="13" fill="#fff3d1" />
-      <rect x="76" y="156" width="150" height="6" rx="3" fill="#92400e" opacity="0.18" />
-      <rect x="76" y="170" width="130" height="6" rx="3" fill="#92400e" opacity="0.18" />
-      <circle cx="151" cy="214" r="26" fill="#f59e0b" />
-      <rect x="138" y="211" width="26" height="19" rx="4" fill="#ffffff" />
-      <path
-        d="M143 211v-6a8 8 0 0 1 16 0v6"
-        fill="none"
-        stroke="#ffffff"
-        strokeWidth="4"
-        strokeLinecap="round"
-      />
+      <g className="animate-float" style={{ animationDelay: '-1.2s' }}>
+        <rect
+          x="62"
+          y="34"
+          width="190"
+          height="236"
+          rx="4"
+          fill="#e3f2ef"
+          stroke="#c5e1dc"
+          transform="rotate(7 157 152)"
+        />
+      </g>
+      <g className="animate-float" style={{ animationDelay: '-0.6s' }}>
+        <rect
+          x="48"
+          y="28"
+          width="190"
+          height="236"
+          rx="4"
+          fill="#fff6dc"
+          stroke="#f1dfae"
+          transform="rotate(-5 143 146)"
+        />
+      </g>
+      <g className="animate-float">
+        <rect
+          x="56"
+          y="22"
+          width="190"
+          height="236"
+          rx="4"
+          fill="#ffffff"
+          stroke="#e4e0d5"
+          strokeWidth="2"
+        />
+        <rect x="76" y="46" width="90" height="10" fill="#0f1f3d" />
+        <rect x="76" y="68" width="150" height="6" fill="#4a5875" opacity="0.5" />
+        <rect x="76" y="82" width="140" height="6" fill="#4a5875" opacity="0.5" />
+        <rect x="76" y="96" width="150" height="6" fill="#4a5875" opacity="0.5" />
+        <rect x="76" y="110" width="110" height="6" fill="#4a5875" opacity="0.5" />
+        <rect x="57" y="140" width="188" height="117" rx="3" fill="#fff6dc" />
+        <rect x="76" y="156" width="150" height="6" fill="#92400e" opacity="0.18" />
+        <rect x="76" y="170" width="130" height="6" fill="#92400e" opacity="0.18" />
+        <rect x="125" y="196" width="52" height="40" rx="4" fill="#f59e0b" />
+        <path
+          d="M137 196v-8a14 14 0 0 1 28 0v8"
+          fill="none"
+          stroke="#f59e0b"
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
+        <rect x="148" y="212" width="6" height="12" fill="#ffffff" />
+      </g>
     </svg>
   );
 }

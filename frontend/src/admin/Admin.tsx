@@ -13,7 +13,7 @@ function Loading() {
     <div
       role="status"
       aria-label="Loading"
-      className="animate-shimmer mx-auto mt-10 h-48 max-w-md rounded-2xl bg-line/70"
+      className="animate-shimmer mx-auto mt-8 h-48 max-w-md rounded-md bg-line/70"
     />
   );
 }
@@ -44,13 +44,13 @@ export default function Admin() {
     return (
       <div
         role="alert"
-        className="mx-auto mt-10 max-w-md rounded-2xl border border-danger/30 bg-danger-soft p-6"
+        className="mx-auto mt-8 max-w-md rounded-md border border-danger/30 bg-danger-soft p-6"
       >
         <p className="font-semibold text-danger">The seller area could not be reached.</p>
         <button
           type="button"
           onClick={() => void session.refetch()}
-          className="mt-3 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white active:scale-95"
+          className="btn mt-4 border-ink bg-ink text-white hover:bg-ink/85"
         >
           Try again
         </button>

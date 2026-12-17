@@ -27,16 +27,16 @@ export default function Login({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <div className="mx-auto mt-8 w-full max-w-md animate-fade-up rounded-2xl border border-line bg-card p-6 shadow-md sm:mt-16 sm:p-8">
-      <h1 className="text-2xl font-extrabold">Seller sign in</h1>
-      <p className="mt-1 text-ink-soft">Only the seller needs to sign in. Buyers never do.</p>
+    <div className="mx-auto mt-8 w-full max-w-md animate-fade-up rounded-md border border-line bg-card p-6 sm:mt-16 sm:p-8">
+      <h1 className="text-2xl font-semibold">Seller sign in</h1>
+      <p className="mt-2 text-ink-soft">Only the seller needs to sign in. Buyers never do.</p>
 
-      <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
+      <form onSubmit={submit} className="mt-8 space-y-4" noValidate>
         <div>
           <label htmlFor="password" className="block text-sm font-semibold">
             Password
           </label>
-          <div className="mt-1 flex items-center rounded-xl border border-line bg-paper transition focus-within:border-brand focus-within:shadow-sm">
+          <div className="mt-2 flex h-12 items-center rounded-sm border border-line bg-card transition-colors focus-within:border-brand">
             <input
               id="password"
               type={visible ? 'text' : 'password'}
@@ -49,7 +49,7 @@ export default function Login({ onDone }: { onDone: () => void }) {
               onChange={(event) => {
                 setPassword(event.target.value);
               }}
-              className="min-w-0 flex-1 bg-transparent px-3 py-3 text-base outline-none focus-visible:outline-none"
+              className="h-full min-w-0 flex-1 bg-transparent px-4 text-base outline-none focus-visible:outline-none"
             />
             <button
               type="button"
@@ -58,7 +58,7 @@ export default function Login({ onDone }: { onDone: () => void }) {
               }}
               aria-pressed={visible}
               aria-label={visible ? 'Hide password' : 'Show password'}
-              className="mr-1 rounded-lg p-2 text-ink-soft transition hover:bg-brand-soft hover:text-brand-dark"
+              className="mr-2 rounded-sm p-2 text-ink-soft transition-colors hover:text-brand-dark"
             >
               {visible ? <EyeOffIcon /> : <EyeIcon />}
             </button>
@@ -66,12 +66,8 @@ export default function Login({ onDone }: { onDone: () => void }) {
         </div>
 
         {login.isError && (
-          <p
-            id="login-error"
-            role="alert"
-            className="flex items-start gap-2 rounded-xl bg-danger-soft p-3 text-sm font-medium text-danger"
-          >
-            <WarningIcon className="mt-0.5 shrink-0" width={18} height={18} />
+          <p id="login-error" role="alert" className="alert alert-danger">
+            <WarningIcon className="shrink-0" width={16} height={16} />
             {loginMessage(login.error)}
           </p>
         )}
@@ -79,7 +75,7 @@ export default function Login({ onDone }: { onDone: () => void }) {
         <button
           type="submit"
           disabled={login.isPending || password === ''}
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-brand px-5 py-3 font-semibold text-white transition hover:bg-brand-dark active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn btn-primary btn-lg w-full"
         >
           {login.isPending && <Spinner />}
           {login.isPending ? 'Signing in…' : 'Sign in'}

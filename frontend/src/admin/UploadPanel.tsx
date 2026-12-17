@@ -5,8 +5,8 @@ import { formatSize, rupeesToPaise } from '../format.js';
 import { Spinner, WarningIcon } from '../icons.js';
 import { DropZone } from './DropZone.js';
 
-const field =
-  'mt-1 block w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base transition focus:border-brand';
+const field = 'field mt-2';
+const area = 'field-area mt-2';
 
 export function UploadPanel({ onUploaded }: { onUploaded: () => void }) {
   const [file, setFile] = useState<File | null>(null);
@@ -59,15 +59,15 @@ export function UploadPanel({ onUploaded }: { onUploaded: () => void }) {
   return (
     <form
       onSubmit={submit}
-      className="space-y-4 rounded-2xl border border-line bg-card p-5 shadow-sm"
+      className="space-y-6 rounded-md border border-line bg-card p-6"
       aria-labelledby="upload-heading"
     >
-      <h2 id="upload-heading" className="text-xl font-bold">
+      <h2 id="upload-heading" className="text-xl font-semibold">
         Upload a document
       </h2>
       <DropZone file={file} onFile={setFile} disabled={upload.isPending} />
 
-      <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+      <div className="grid gap-4 sm:grid-cols-[1fr_160px]">
         <div>
           <label htmlFor="title" className="text-sm font-semibold">
             Title
@@ -111,7 +111,7 @@ export function UploadPanel({ onUploaded }: { onUploaded: () => void }) {
           onChange={(event) => {
             setDescription(event.target.value);
           }}
-          className={field}
+          className={area}
         />
       </div>
 
@@ -123,34 +123,27 @@ export function UploadPanel({ onUploaded }: { onUploaded: () => void }) {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={progress}
-            className="h-2.5 overflow-hidden rounded-full bg-line"
+            className="h-2 overflow-hidden rounded-sm bg-line"
           >
             <div
-              className="h-full rounded-full bg-brand transition-[width] duration-200"
+              className="h-full bg-brand transition-[width] duration-200"
               style={{ width: `${progress}%` }}
             />
           </div>
-          <p className="mt-1 text-sm text-ink-soft" role="status">
+          <p className="mt-2 text-sm text-ink-soft" role="status">
             {checking ? 'Checking the file…' : `Uploading… ${progress}%`}
           </p>
         </div>
       )}
 
       {problem && (
-        <p
-          role="alert"
-          className="flex items-start gap-2 rounded-xl bg-danger-soft p-3 text-sm font-medium text-danger"
-        >
-          <WarningIcon className="mt-0.5 shrink-0" width={18} height={18} />
+        <p role="alert" className="alert alert-danger">
+          <WarningIcon className="shrink-0" width={16} height={16} />
           {problem}
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={upload.isPending}
-        className="flex items-center gap-2 rounded-full bg-brand px-6 py-3 font-semibold text-white transition hover:bg-brand-dark active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <button type="submit" disabled={upload.isPending} className="btn btn-primary btn-lg">
         {upload.isPending && <Spinner />}
         {upload.isPending ? 'Working…' : 'Upload document'}
       </button>
