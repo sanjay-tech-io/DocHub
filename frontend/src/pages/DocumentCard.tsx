@@ -23,14 +23,14 @@ export function DocumentCard({ item, index }: { item: PublicDocumentSummary; ind
         />
         <div className="flex flex-1 flex-col gap-2 p-4">
           <div className="flex items-center gap-2 text-xs text-ink-soft">
-            <span className="badge bg-brand-soft text-brand-dark">{kindLabel(item.kind)}</span>
+            <span className="badge bg-sunk text-ink">{kindLabel(item.kind)}</span>
             {pages && <span>{pages}</span>}
           </div>
           <h3 className="line-clamp-2 font-serif text-base font-semibold leading-snug">
             {item.title}
           </h3>
-          <p className="mt-auto pt-2 text-lg font-semibold text-gold-ink">
-            {formatPrice(item.pricePaise)}
+          <p className="mt-auto pt-2 text-lg font-semibold text-ink">
+            <span className="rounded-sm bg-accent px-2">{formatPrice(item.pricePaise)}</span>
           </p>
         </div>
       </a>

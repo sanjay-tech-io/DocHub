@@ -126,7 +126,7 @@ export function UploadPanel({ onUploaded }: { onUploaded: () => void }) {
             className="h-2 overflow-hidden rounded-sm bg-line"
           >
             <div
-              className="h-full bg-brand transition-[width] duration-200"
+              className="h-full bg-ink transition-[width] duration-200"
               style={{ width: `${progress}%` }}
             />
           </div>

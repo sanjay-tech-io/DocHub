@@ -36,7 +36,7 @@ export default function Login({ onDone }: { onDone: () => void }) {
           <label htmlFor="password" className="block text-sm font-semibold">
             Password
           </label>
-          <div className="mt-2 flex h-12 items-center rounded-sm border border-line bg-card transition-colors focus-within:border-brand">
+          <div className="mt-2 flex h-12 items-center rounded-sm border border-line-strong bg-card transition-colors focus-within:border-ink">
             <input
               id="password"
               type={visible ? 'text' : 'password'}
@@ -58,7 +58,7 @@ export default function Login({ onDone }: { onDone: () => void }) {
               }}
               aria-pressed={visible}
               aria-label={visible ? 'Hide password' : 'Show password'}
-              className="mr-2 rounded-sm p-2 text-ink-soft transition-colors hover:text-brand-dark"
+              className="mr-2 rounded-sm p-2 text-ink-soft transition-colors hover:text-ink"
             >
               {visible ? <EyeOffIcon /> : <EyeIcon />}
             </button>

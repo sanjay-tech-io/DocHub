@@ -115,7 +115,7 @@ The Phase 1 schema supports all of these and enforces part of them. The behaviou
 
 ## Frontend design (17 December 2026)
 
-- Look: off-white page, deep navy text, teal as the main colour, amber for prices and locked content.
+- Look: see "Colour scheme" below (cream page, deep teal bands and text, orange accents).
   No icon or UI library; a few inline SVGs. Motion is subtle and switched off for people who ask for
   reduced motion.
 - **The browser bundle has no zod.** The frontend imports types only from `@docstore/shared` and checks
@@ -257,3 +257,30 @@ key; `POST /rooms` with `name`, `privacy: "private"`, `properties.nbf`/`exp` (un
 - PGlite's socket server drops the connection after a failed statement, so the next query fails once
   (real Postgres does not). One test works around it; production is unaffected.
 - The frontend test pages have no automated test; they were only type-checked and built.
+
+## Colour scheme (17 December 2026)
+
+Three base colours, defined once in `frontend/src/index.css` (`@theme`): cream `#F3EBDD` (page and large surfaces, about 50%), deep teal `#013230` (header, footer, hero band, text, borders as tints, about 30%), orange `#FF6A1F` (primary buttons, active nav underline, prices, locks, the illustration, about 20%). Every other shade is mixed from these three; state colours (danger red, success green) are separate on purpose so they never read as orange.
+
+Rules kept: text on orange is teal, never white; orange is never small text on cream (prices on cream are teal text on an orange chip; on teal, orange text is allowed); text on teal is cream. Orange on cream is only 2.42:1, so it is never the only carrier of meaning on cream. Focus ring: 2px teal outline plus a 2px cream gap, so it shows on both cream and teal.
+
+Contrast ratios checked (WCAG 2.x, computed from the hex values; AA needs 4.5 for text, 3 for large text and controls):
+
+| Pair                                                       | Ratio                                         |
+| ---------------------------------------------------------- | --------------------------------------------- |
+| teal text on cream / on card / on sunk                     | 11.82 / 12.76 / 10.40                         |
+| muted teal text on cream / card / sunk                     | 6.36 / 6.87 / 5.60                            |
+| teal text on orange (buttons, price chips, DRAFT badge)    | 4.89                                          |
+| teal text on orange hover                                  | 5.71                                          |
+| teal text on orange-soft panel; muted text on it           | 9.79; 5.27                                    |
+| cream text on teal (header, footer, hero)                  | 11.82                                         |
+| muted cream on teal                                        | 7.73                                          |
+| orange on teal (underline, eyebrow, links on hover)        | 4.89                                          |
+| danger text on danger-soft / cream / card                  | 6.35 / 6.90 / 7.45                            |
+| success text on success-soft / card                        | 5.74 / 6.47                                   |
+| bright danger / bright success on teal (footer status dot) | 6.95 / 7.91                                   |
+| control border (line-strong) on cream / card               | 3.59 / 3.87                                   |
+| focus ring teal on cream; cream gap on teal                | 11.82; 11.82                                  |
+| decorative lines (line on cream, band-line on teal)        | 1.47, 2.02 (not required: no meaning carried) |
+
+Not tested: a real screen reader or colour-blindness simulation, and the pages in a browser (only lint, types, unit tests and the build were run).

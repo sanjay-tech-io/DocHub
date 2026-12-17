@@ -110,8 +110,7 @@ export function HeroArt() {
         cy="298"
         rx="88"
         ry="8"
-        fill="#0f1f3d"
-        className="animate-ground"
+        className="animate-ground fill-band-shadow"
         style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
       />
       <g className="animate-float" style={{ animationDelay: '-1.2s' }}>
@@ -121,8 +120,7 @@ export function HeroArt() {
           width="190"
           height="236"
           rx="4"
-          fill="#e3f2ef"
-          stroke="#c5e1dc"
+          className="fill-sunk stroke-line"
           transform="rotate(7 157 152)"
         />
       </g>
@@ -133,8 +131,7 @@ export function HeroArt() {
           width="190"
           height="236"
           rx="4"
-          fill="#fff6dc"
-          stroke="#f1dfae"
+          className="fill-accent-soft stroke-accent-hover"
           transform="rotate(-5 143 146)"
         />
       </g>
@@ -145,27 +142,26 @@ export function HeroArt() {
           width="190"
           height="236"
           rx="4"
-          fill="#ffffff"
-          stroke="#e4e0d5"
+          className="fill-card stroke-line"
           strokeWidth="2"
         />
-        <rect x="76" y="46" width="90" height="10" fill="#0f1f3d" />
-        <rect x="76" y="68" width="150" height="6" fill="#4a5875" opacity="0.5" />
-        <rect x="76" y="82" width="140" height="6" fill="#4a5875" opacity="0.5" />
-        <rect x="76" y="96" width="150" height="6" fill="#4a5875" opacity="0.5" />
-        <rect x="76" y="110" width="110" height="6" fill="#4a5875" opacity="0.5" />
-        <rect x="57" y="140" width="188" height="117" rx="3" fill="#fff6dc" />
-        <rect x="76" y="156" width="150" height="6" fill="#92400e" opacity="0.18" />
-        <rect x="76" y="170" width="130" height="6" fill="#92400e" opacity="0.18" />
-        <rect x="125" y="196" width="52" height="40" rx="4" fill="#f59e0b" />
+        <rect x="76" y="46" width="90" height="10" className="fill-teal" />
+        <rect x="76" y="68" width="150" height="6" className="fill-teal" opacity="0.5" />
+        <rect x="76" y="82" width="140" height="6" className="fill-teal" opacity="0.5" />
+        <rect x="76" y="96" width="150" height="6" className="fill-teal" opacity="0.5" />
+        <rect x="76" y="110" width="110" height="6" className="fill-teal" opacity="0.5" />
+        <rect x="57" y="140" width="188" height="117" rx="3" className="fill-accent-soft" />
+        <rect x="76" y="156" width="150" height="6" className="fill-teal" opacity="0.18" />
+        <rect x="76" y="170" width="130" height="6" className="fill-teal" opacity="0.18" />
+        <rect x="125" y="196" width="52" height="40" rx="4" className="fill-orange" />
         <path
           d="M137 196v-8a14 14 0 0 1 28 0v8"
           fill="none"
-          stroke="#f59e0b"
+          className="stroke-orange"
           strokeWidth="6"
           strokeLinecap="round"
         />
-        <rect x="148" y="212" width="6" height="12" fill="#ffffff" />
+        <rect x="148" y="212" width="6" height="12" className="fill-teal" />
       </g>
     </svg>
   );

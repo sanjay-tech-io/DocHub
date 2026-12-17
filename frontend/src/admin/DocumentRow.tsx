@@ -8,9 +8,9 @@ import { Spinner, WarningIcon } from '../icons.js';
 const badge = 'badge';
 
 const STATUS_STYLE: Record<string, string> = {
-  PUBLISHED: 'bg-brand-soft text-brand-dark',
-  DRAFT: 'bg-gold-soft text-gold-ink',
-  ARCHIVED: 'bg-line text-ink-soft',
+  PUBLISHED: 'bg-success-soft text-success',
+  DRAFT: 'bg-accent text-ink',
+  ARCHIVED: 'bg-sunk text-ink-soft',
 };
 const STATUS_TEXT: Record<string, string> = {
   PUBLISHED: 'Published',
@@ -25,11 +25,11 @@ export function previewText(document: AdminDocument): {
 } {
   switch (document.previewStatus) {
     case 'READY':
-      return { text: 'Preview ready', busy: false, tone: 'bg-brand-soft text-brand-dark' };
+      return { text: 'Preview ready', busy: false, tone: 'bg-success-soft text-success' };
     case 'PENDING':
-      return { text: 'Waiting to make a preview', busy: true, tone: 'bg-gold-soft text-gold-ink' };
+      return { text: 'Waiting to make a preview', busy: true, tone: 'bg-accent text-ink' };
     case 'PROCESSING':
-      return { text: 'Making the preview…', busy: true, tone: 'bg-gold-soft text-gold-ink' };
+      return { text: 'Making the preview…', busy: true, tone: 'bg-accent text-ink' };
     case 'FAILED':
       return { text: 'Preview failed', busy: false, tone: 'bg-danger-soft text-danger' };
     default:
@@ -118,7 +118,9 @@ export function DocumentRow({
           <p className="mt-1 text-sm text-ink-soft">
             {kindLabel(document.kind, document.fileName)} · {formatSize(document.sizeBytes)}
             {pages ? ` · ${pages}` : ''} ·{' '}
-            <span className="font-semibold text-gold-ink">{formatPrice(document.pricePaise)}</span>
+            <span className="rounded-sm bg-accent px-1 font-semibold text-ink">
+              {formatPrice(document.pricePaise)}
+            </span>
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <span className={`${badge} ${STATUS_STYLE[document.status] ?? ''}`}>
@@ -186,7 +188,7 @@ export function DocumentRow({
       )}
 
       <details className="mt-4 text-sm">
-        <summary className="cursor-pointer font-semibold text-brand-dark">More options</summary>
+        <summary className="cursor-pointer font-semibold text-ink underline">More options</summary>
         <div className="mt-4 space-y-4">
           {document.kind !== 'OTHER' && (
             <ExtraFile

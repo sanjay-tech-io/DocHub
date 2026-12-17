@@ -44,13 +44,13 @@ export default function Admin() {
     return (
       <div
         role="alert"
-        className="mx-auto mt-8 max-w-md rounded-md border border-danger/30 bg-danger-soft p-6"
+        className="mx-auto mt-8 max-w-md rounded-md border border-danger/40 bg-danger-soft p-6"
       >
         <p className="font-semibold text-danger">The seller area could not be reached.</p>
         <button
           type="button"
           onClick={() => void session.refetch()}
-          className="btn mt-4 border-ink bg-ink text-white hover:bg-ink/85"
+          className="btn mt-4 border-ink bg-ink text-on-band hover:bg-ink-soft"
         >
           Try again
         </button>

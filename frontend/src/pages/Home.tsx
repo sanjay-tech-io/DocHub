@@ -39,25 +39,26 @@ export function Home() {
 
   return (
     <>
-      <section className="grid items-center gap-8 py-8 sm:py-16 md:grid-cols-[1.2fr_1fr]">
+      {/* The teal band runs edge to edge: the shadow and clip-path paint it without changing the layout. */}
+      <section className="grid items-center gap-8 bg-band py-8 text-on-band shadow-[0_0_0_100vmax_var(--color-band)] [clip-path:inset(0_-100vmax)] sm:py-16 md:grid-cols-[1.2fr_1fr]">
         <div className="animate-fade-up">
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand">
+          <p className="text-xs font-semibold uppercase tracking-widest text-accent">
             Documents, templates and files
           </p>
-          <h1 className="mt-2 text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
+          <h1 className="mt-2 text-3xl font-semibold leading-tight tracking-tight text-on-band sm:text-4xl">
             See the first page.{' '}
-            <span className="underline decoration-brand decoration-2 underline-offset-8">
+            <span className="underline decoration-accent decoration-2 underline-offset-8">
               Pay once.
             </span>{' '}
             Download the original.
           </h1>
-          <p className="mt-4 max-w-xl text-base text-ink-soft sm:text-lg">
+          <p className="mt-4 max-w-xl text-base text-on-band-soft sm:text-lg">
             Browse guides, reports, spreadsheets and design files from the seller. Look at the first
             page of each one before you decide, then buy and download the full, unchanged file.
           </p>
           <form
             role="search"
-            className="mt-6 flex h-12 max-w-xl items-center gap-2 rounded-sm border border-line bg-card pl-4 pr-1 transition-colors focus-within:border-brand"
+            className="mt-6 flex h-12 max-w-xl items-center gap-2 rounded-sm border border-band-line bg-card pl-4 pr-1 text-ink transition-colors focus-within:border-accent"
             onSubmit={(event) => {
               event.preventDefault();
               document.getElementById('documents')?.scrollIntoView({ behavior: 'smooth' });
@@ -76,7 +77,7 @@ export function Home() {
               }}
               placeholder="Search by title or description"
               autoComplete="off"
-              className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-soft/70 focus-visible:outline-none"
+              className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-soft focus-visible:outline-none"
             />
             <button type="submit" className="btn btn-primary">
               Search
@@ -98,7 +99,7 @@ export function Home() {
               key={step.title}
               className="flex gap-4 py-6 sm:block sm:px-6 sm:first:pl-0 sm:last:pr-0"
             >
-              <span aria-hidden="true" className="font-serif text-2xl font-semibold text-brand">
+              <span aria-hidden="true" className="font-serif text-2xl font-semibold text-ink">
                 {index + 1}
               </span>
               <div>
@@ -134,7 +135,7 @@ export function Home() {
           {query.isError && (
             <div
               role="alert"
-              className="flex flex-col items-start gap-4 rounded-md border border-danger/30 bg-danger-soft p-6"
+              className="flex flex-col items-start gap-4 rounded-md border border-danger/40 bg-danger-soft p-6"
             >
               <p className="flex items-center gap-2 font-semibold text-danger">
                 <WarningIcon /> The documents could not be loaded.
@@ -143,7 +144,7 @@ export function Home() {
               <button
                 type="button"
                 onClick={() => void query.refetch()}
-                className="btn border-ink bg-ink text-white hover:bg-ink/85"
+                className="btn border-ink bg-ink text-on-band hover:bg-ink-soft"
               >
                 Try again
               </button>

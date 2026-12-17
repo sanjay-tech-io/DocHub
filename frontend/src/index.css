@@ -27,19 +27,46 @@
 }
 
 @theme {
-  --color-paper: #faf8f3;
-  --color-card: #ffffff;
-  --color-ink: #0f1f3d;
-  --color-ink-soft: #4a5875;
-  --color-line: #e4e0d5;
-  --color-brand: #0f766e;
-  --color-brand-dark: #0b5d57;
-  --color-brand-soft: #e3f2ef;
-  --color-gold: #f59e0b;
-  --color-gold-soft: #fff6dc;
-  --color-gold-ink: #92400e;
-  --color-danger: #b42318;
-  --color-danger-soft: #fdeceb;
+  /*
+   * The palette lives here and nowhere else. Three base colours (about 50 / 30 / 20 percent of
+   * a page); every other shade is mixed from them, so a change here recolours the whole site.
+   * Contrast ratios are listed in docs/DECISIONS.md, section "Colour scheme".
+   */
+  --color-cream: #f3ebdd; /* 50%: page and large surfaces */
+  --color-teal: #013230; /* 30%: header, footer, hero band, text, borders (as tints) */
+  --color-orange: #ff6a1f; /* 20%: primary buttons, active underline, prices, locks, art */
+
+  /* Cream family (surfaces). */
+  --color-paper: var(--color-cream);
+  --color-card: #f8f4ec; /* cream, 45% lighter */
+  --color-sunk: #e2ded1; /* cream with 7% teal: skeletons, quiet chips */
+
+  /* Teal family used on cream (text and lines). */
+  --color-ink: var(--color-teal);
+  --color-ink-soft: #365b56; /* teal 78% over cream: muted text */
+  --color-line: #c3c6ba; /* teal 20% over cream: decorative borders and dividers */
+  --color-line-strong: #678079; /* teal 58% over cream: borders of controls (3:1 or more) */
+
+  /* Orange family. Text on orange is always teal. Orange is never small text on cream. */
+  --color-accent: var(--color-orange);
+  --color-accent-hover: #fd8445; /* orange 80% over cream */
+  --color-accent-soft: #f5d1b7; /* orange 20% over cream: highlight panels */
+
+  /* Teal bands (header, footer, hero): cream text, orange accents. */
+  --color-band: var(--color-teal);
+  --color-on-band: var(--color-cream);
+  --color-on-band-soft: #bec2b7; /* cream 78% over teal: muted text */
+  --color-band-line: #3e605b; /* cream 25% over teal: dividers */
+  --color-band-hover: #194541; /* cream 10% over teal: hover wash */
+  --color-band-shadow: #011c1a; /* teal darkened: the illustration's ground shadow */
+
+  /* States, kept apart from orange on purpose. */
+  --color-danger: #9b1c14;
+  --color-danger-soft: #f8ddd8;
+  --color-danger-bright: #ff9c92; /* on teal */
+  --color-success: #17653a;
+  --color-success-soft: #dcebdd;
+  --color-success-bright: #6fd79a; /* on teal */
 
   --font-sans:
     'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
@@ -117,9 +144,41 @@
   }
   /* One clear focus ring for everything a keyboard can reach. */
   :focus-visible {
-    outline: 2px solid var(--color-brand);
+    outline: 2px solid var(--color-teal);
     outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-cream);
     border-radius: 4px;
+  }
+  /*
+   * Plain links, buttons and fields that carry no class (the sessions pages) take the palette
+   * too. These rules only set colour, so they change no sizes or spacing.
+   */
+  a:not([class]) {
+    color: var(--color-ink);
+    text-decoration: underline;
+  }
+  button:not([class]) {
+    border: 1px solid var(--color-orange);
+    background: var(--color-accent);
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+  button:not([class]):hover:not(:disabled) {
+    background: var(--color-accent-hover);
+  }
+  button:not([class]):disabled {
+    opacity: 0.5;
+  }
+  input:not([class]),
+  select:not([class]),
+  textarea:not([class]) {
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-card);
+    color: var(--color-ink);
+  }
+  ::selection {
+    background: var(--color-orange);
+    color: var(--color-teal);
   }
 }
 
@@ -135,16 +194,16 @@
     @apply h-12 px-6 text-base;
   }
   .btn-primary {
-    @apply border-brand bg-brand text-white hover:border-brand-dark hover:bg-brand-dark;
+    @apply border-accent bg-accent text-ink hover:border-accent-hover hover:bg-accent-hover;
   }
   .btn-secondary {
-    @apply border-line bg-card text-ink hover:border-ink;
+    @apply border-line-strong bg-card text-ink hover:border-ink;
   }
   .field {
-    @apply block h-12 w-full rounded-sm border border-line bg-card px-4 text-base transition-colors focus:border-brand;
+    @apply block h-12 w-full rounded-sm border border-line-strong bg-card px-4 text-base transition-colors focus:border-ink;
   }
   .field-area {
-    @apply block w-full rounded-sm border border-line bg-card px-4 py-3 text-base transition-colors focus:border-brand;
+    @apply block w-full rounded-sm border border-line-strong bg-card px-4 py-3 text-base transition-colors focus:border-ink;
   }
   .badge {
     @apply inline-flex h-6 items-center gap-2 rounded-sm px-2 text-xs font-semibold;
@@ -156,7 +215,10 @@
     @apply flex items-start gap-2 rounded-sm border p-4 text-sm;
   }
   .alert-danger {
-    @apply border-danger/30 bg-danger-soft text-danger;
+    @apply border-danger/40 bg-danger-soft text-danger;
+  }
+  .alert-success {
+    @apply border-success/40 bg-success-soft text-success;
   }
 }
 

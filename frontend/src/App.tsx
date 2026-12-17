@@ -37,10 +37,10 @@ function Logo() {
       className="flex items-center gap-2 font-serif text-xl font-semibold tracking-tight"
     >
       <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
-        <rect x="5" y="3" width="20" height="26" rx="2" fill="#0f766e" />
-        <rect x="10" y="9" width="10" height="2" fill="#fff" />
-        <rect x="10" y="14" width="10" height="2" fill="#fff" opacity="0.7" />
-        <rect x="10" y="19" width="6" height="2" fill="#f59e0b" />
+        <rect x="5" y="3" width="20" height="26" rx="2" className="fill-cream" />
+        <rect x="10" y="9" width="10" height="2" className="fill-teal" />
+        <rect x="10" y="14" width="10" height="2" className="fill-teal" opacity="0.7" />
+        <rect x="10" y="19" width="6" height="2" className="fill-orange" />
       </svg>
       DocStore
     </a>
@@ -48,7 +48,7 @@ function Logo() {
 }
 
 /**
- * A header link. The current page is marked with aria-current and a 2px teal underline that
+ * A header link. The current page is marked with aria-current and a 2px orange underline that
  * slides in (transform and opacity only); on hover the underline shows faintly.
  */
 function NavLink({
@@ -65,13 +65,13 @@ function NavLink({
       href={href}
       {...(current ? { 'aria-current': 'page' as const } : {})}
       className={`group relative inline-flex h-10 items-center px-2 text-sm font-semibold transition-colors ${
-        current ? 'text-ink' : 'text-ink-soft hover:text-ink'
+        current ? 'text-on-band' : 'text-on-band-soft hover:text-on-band'
       }`}
     >
       {children}
       <span
         aria-hidden="true"
-        className={`absolute inset-x-2 bottom-0 h-0.5 origin-left bg-brand transition duration-200 ${
+        className={`absolute inset-x-2 bottom-0 h-0.5 origin-left bg-accent transition duration-200 ${
           current
             ? 'scale-x-100 opacity-100'
             : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-30'
@@ -102,14 +102,14 @@ export function App() {
   const health = useQuery({ queryKey: ['health'], queryFn: ({ signal }) => fetchHealth(signal) });
 
   let status = 'Checking the API…';
-  let dot = 'bg-gold';
+  let dot = 'bg-on-band-soft';
   if (health.isSuccess) {
     status = 'API is up';
-    dot = 'bg-brand';
+    dot = 'bg-success-bright';
   }
   if (health.isError) {
     status = 'API is unreachable';
-    dot = 'bg-danger';
+    dot = 'bg-danger-bright';
   }
 
   // Home covers the catalogue and every document page; Seller covers sign-in and the dashboard.
@@ -163,11 +163,11 @@ export function App() {
           event.preventDefault();
           document.getElementById('main')?.focus();
         }}
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-20 focus:rounded-sm focus:bg-ink focus:px-4 focus:py-2 focus:text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-20 focus:rounded-sm focus:bg-ink focus:px-4 focus:py-2 focus:text-on-band"
       >
         Skip to content
       </a>
-      <header className="border-b border-line bg-paper/90">
+      <header className="bg-band text-on-band">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
           <Logo />
           <nav aria-label="Main" className="flex items-center gap-2">
@@ -186,8 +186,8 @@ export function App() {
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 outline-none">
         {page}
       </main>
-      <footer className="mt-16 border-t border-line bg-card">
-        <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-8 text-sm text-ink-soft sm:flex-row sm:items-center sm:justify-between">
+      <footer className="mt-16 bg-band text-on-band">
+        <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-8 text-sm text-on-band-soft sm:flex-row sm:items-center sm:justify-between">
           <div>
             <Logo />
             <p className="mt-2 max-w-sm">
@@ -196,7 +196,7 @@ export function App() {
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:items-end">
-            <a href="#/admin" className="font-semibold text-brand-dark underline">
+            <a href="#/admin" className="font-semibold text-on-band underline hover:text-accent">
               Seller sign in
             </a>
             <p role="status" className="flex items-center gap-2">
