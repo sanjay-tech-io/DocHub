@@ -40,6 +40,40 @@ function Logo() {
   );
 }
 
+/**
+ * A header link. The current page is marked with aria-current and a 2px teal underline that
+ * slides in (transform and opacity only); on hover the underline shows faintly.
+ */
+function NavLink({
+  href,
+  current,
+  children,
+}: {
+  href: string;
+  current: boolean;
+  children: string;
+}) {
+  return (
+    <a
+      href={href}
+      {...(current ? { 'aria-current': 'page' as const } : {})}
+      className={`group relative inline-flex h-10 items-center px-2 text-sm font-semibold transition-colors ${
+        current ? 'text-ink' : 'text-ink-soft hover:text-ink'
+      }`}
+    >
+      {children}
+      <span
+        aria-hidden="true"
+        className={`absolute inset-x-2 bottom-0 h-0.5 origin-left bg-brand transition duration-200 ${
+          current
+            ? 'scale-x-100 opacity-100'
+            : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-30'
+        }`}
+      />
+    </a>
+  );
+}
+
 export function App() {
   const hash = useHash();
   const health = useQuery({ queryKey: ['health'], queryFn: ({ signal }) => fetchHealth(signal) });
@@ -55,6 +89,8 @@ export function App() {
     dot = 'bg-danger';
   }
 
+  // Home covers the catalogue and every document page; Seller covers sign-in and the dashboard.
+  const onSeller = hash === '#/admin';
   const documentId = /^#\/doc\/([0-9a-f-]{36})$/i.exec(hash)?.[1];
   let page = <Home />;
   if (documentId) page = <DocumentView id={documentId} />;
@@ -89,12 +125,14 @@ export function App() {
       <header className="border-b border-line bg-paper/90">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
           <Logo />
-          <a
-            href="#/admin"
-            className="rounded-sm px-2 py-2 text-sm font-semibold text-ink-soft transition-colors hover:text-brand-dark"
-          >
-            Seller
-          </a>
+          <nav aria-label="Main" className="flex items-center gap-2">
+            <NavLink href="#/" current={!onSeller}>
+              Home
+            </NavLink>
+            <NavLink href="#/admin" current={onSeller}>
+              Seller
+            </NavLink>
+          </nav>
         </div>
       </header>
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 outline-none">

@@ -8,6 +8,42 @@ afterEach(() => {
   window.location.hash = '';
 });
 
+describe('Header navigation', () => {
+  const nav = () => within(screen.getByRole('navigation', { name: 'Main' }));
+
+  it('lists Home then Seller, and the logo goes home', () => {
+    renderApp(publicApi);
+    expect(
+      nav()
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual(['Home', 'Seller']);
+    const logo = screen.getAllByRole('link', { name: 'DocStore' })[0]!;
+    expect(logo.getAttribute('href')).toBe('#/');
+  });
+
+  it('marks Home as current on the home page', () => {
+    renderApp(publicApi);
+    expect(nav().getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe('page');
+    expect(nav().getByRole('link', { name: 'Seller' }).hasAttribute('aria-current')).toBe(false);
+  });
+
+  it('keeps Home current on a document page', async () => {
+    renderApp(publicApi, `#/doc/${documentId}`);
+    expect(await screen.findByRole('heading', { level: 1 })).toBeDefined();
+    expect(nav().getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe('page');
+    expect(nav().getByRole('link', { name: 'Seller' }).hasAttribute('aria-current')).toBe(false);
+  });
+
+  it('marks Seller as current on the seller pages, and follows the address', () => {
+    renderApp(publicApi);
+    window.location.hash = '#/admin';
+    fireEvent(window, new HashChangeEvent('hashchange'));
+    expect(nav().getByRole('link', { name: 'Seller' }).getAttribute('aria-current')).toBe('page');
+    expect(nav().getByRole('link', { name: 'Home' }).hasAttribute('aria-current')).toBe(false);
+  });
+});
+
 describe('Home', () => {
   it('has a hero, search, the three steps and a footer', async () => {
     renderApp(publicApi);
