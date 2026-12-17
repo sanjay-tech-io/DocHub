@@ -40,11 +40,14 @@ RUN apt-get update \
     fonts-noto-core tini \
   && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production
+ENV DATABASE_CA_PATH=backend/certs/supabase-ca.crt
 COPY --from=prod-deps /app ./
 COPY --from=build /app/shared/dist shared/dist
 COPY --from=build /app/backend/dist backend/dist
 COPY backend/prisma backend/prisma
 COPY backend/prisma.config.ts backend/
+# Public CA certificate used to verify the Supabase database connection (never disabled).
+COPY backend/certs backend/certs
 COPY backend/scripts/measure-lo-memory.mjs backend/scripts/
 USER node
 EXPOSE 3000

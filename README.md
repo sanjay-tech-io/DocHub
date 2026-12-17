@@ -3,7 +3,7 @@
 Sell documents of any type. Buyers preview page 1, pay with Razorpay and download the original.
 Product rules are in `CLAUDE.md`; design decisions are in `docs/DECISIONS.md`.
 
-**Status:** Phase 1 (foundation). There are no catalog, upload or payment features yet.
+**Status:** Phase 1 (foundation, on Supabase). There are no catalog, upload or payment features yet.
 
 ## First-time setup
 
@@ -16,39 +16,31 @@ Copy-Item .env.example .env
 
 Then fill in `.env` using the two sections below. Never commit `.env`.
 
-### 1. Neon database
+### 1. Supabase project and database
 
-1. Sign in at <https://console.neon.tech> and click **New Project**.
-2. Name it `docstore`. Pick the **AWS Asia Pacific (Singapore)** region (`aws-ap-southeast-1`), and
-   later create the Render service in Singapore too, so the API and database are close together.
-3. Click **Create**. Neon makes a default branch called `production`.
-4. Click **Connect** on the project page. You will copy two connection strings:
-   - With connection pooling **on**, the host contains `-pooler`. Paste it as `DATABASE_URL`.
-   - With connection pooling **off**, the host has no `-pooler`. Paste it as `DIRECT_URL`.
-5. In `DATABASE_URL`, change `sslmode=require` to `sslmode=verify-full` (this also avoids a warning
-   from the Postgres driver). Leave `DIRECT_URL` as `sslmode=require`.
+1. Sign in at <https://supabase.com/dashboard> and create a project named `docstore`. Pick a region
+   close to the Render service (Singapore or Mumbai) and save the database password.
+2. Click **Connect** at the top of the project. Choose **Session pooler** (port 5432). Copy the
+   string into both `DATABASE_URL` and `DIRECT_URL`, replacing `[YOUR-PASSWORD]`. URL-encode special
+   characters in the password.
+3. Open **Project Settings > Data API** and switch the Data API off. The backend is the only client,
+   and this closes the public REST door to the tables. (The migration also enables row level
+   security on every table, so the tables stay closed even if the Data API is switched on later.)
+4. Certificate checking is always on. If the app or `check:services` reports a certificate error,
+   download the CA certificate under **Database Settings > SSL Configuration**, save it as
+   `backend/certs/supabase-ca.crt`, and set `DATABASE_CA_PATH=backend/certs/supabase-ca.crt`.
 
-You do not need a test branch yet. It is needed for Phase 3 (see `docs/DECISIONS.md`).
+### 2. Supabase Storage bucket
 
-### 2. Cloudflare R2 bucket
-
-1. Sign in at <https://dash.cloudflare.com> and open **Storage & databases > R2 > Overview**.
-2. If R2 is not enabled yet, complete the subscription checkout. Standard storage includes a free
-   tier (10 GB stored per month, free downloads), but the checkout may ask for a payment method.
-3. Click **Create bucket**. Name it `docstore-private`, choose the **Asia-Pacific** location hint and
-   **Standard** storage class, then click **Create bucket**.
-4. Open the bucket, go to **Settings**, and check that it is private:
-   - **Public Development URL** is disabled (the button offered is **Enable**). Do not enable it.
-   - **Custom Domains** lists nothing.
-5. Go back to the R2 Overview page. Under **Account Details**, click **Manage** next to
-   **API Tokens**, then **Create Account API token**.
-6. Name it `docstore-backend`. Under Permissions choose **Object Read & Write**, then
-   **Apply to specific buckets only** and select `docstore-private`. Click **Create API Token**.
-7. Copy these into `.env` now; the secret is shown only once:
-   - **Access Key ID** to `R2_ACCESS_KEY_ID`
-   - **Secret Access Key** to `R2_SECRET_ACCESS_KEY`
-   - From the S3 endpoint `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, the `<ACCOUNT_ID>` part
-     to `R2_ACCOUNT_ID`
+1. Open **Storage** and click **New bucket**. Name it `docstore-private`. Leave **Public bucket**
+   off. Turn on **Restrict file size** and set it to 50 MB. Create it. Do not add any policies:
+   the backend reaches the bucket through the S3 keys, which need none.
+2. Open **Storage > S3 Configuration**. Copy the **Endpoint** to `SUPABASE_S3_ENDPOINT` and the
+   **Region** to `SUPABASE_S3_REGION`.
+3. Click **New access key**, name it `docstore-backend`, and copy the two values into
+   `SUPABASE_S3_ACCESS_KEY_ID` and `SUPABASE_S3_SECRET_ACCESS_KEY`. The secret is shown once. These
+   keys bypass RLS, so they must never reach the frontend.
+4. Your plan's global upload limit also applies. The free plan allows 50 MB per file.
 
 ### 3. Create the tables and check the setup
 

@@ -26,8 +26,8 @@ The seller can sell any file type. The buyer always downloads the original, unch
 
 ## Stack
 - Monorepo: /backend, /frontend, /shared (types and Zod schemas). TypeScript strict everywhere.
-- Backend: Node LTS, Fastify, PostgreSQL (Neon), Prisma, Zod, pino. Deployed on Render.
-- Files: Cloudflare R2, private bucket. Never store files on the server disk (Render's is ephemeral).
+- Backend: Node LTS, Fastify, PostgreSQL (Supabase, session pooler on port 5432), Prisma, Zod, pino. Deployed on Render.
+- Files: Supabase Storage, private bucket `docstore-private`, reached only by the backend through the S3-compatible endpoint. RLS is enabled on every table. Never store files on the server disk (Render's is ephemeral).
 - Frontend: React, Vite, Tailwind, TanStack Query. Deployed on Vercel.
 - Modular monolith: routes -> services -> repositories. No microservices, Redis or message queue in v1. Postgres handles locking, idempotency and job state.
 - Check current official docs for Razorpay and library APIs before using them.
@@ -57,6 +57,14 @@ Reliability
 Performance
 16. Index every lookup column, paginate lists, cache catalog and preview responses, never cache order or download responses. Stream or redirect files; do not buffer them in the API.
 
+## Speed (always follow)
+- Speed is a top priority, but never at the cost of security or payment correctness.
+- API p95 under 200 ms for catalog and order status (warm server, excluding Razorpay calls).
+- Minimum database round trips, indexed queries, no N+1, paginate.
+- Generate previews once at upload, never per request. Cache them.
+- Files go to the buyer straight from storage by signed URL.
+- Small frontend bundle, lazy load, no unnecessary packages.
+
 ## Way of working
 - Plan first and show me the plan before writing code.
 - Write tests with each feature. A phase is done only when lint, type check and tests pass. Show me the output.
@@ -71,7 +79,7 @@ Read CLAUDE.md. Do Phase 1 only. Plan first.
 - Set up the monorepo, TypeScript, lint, tests, env validation, logging, error handler, health endpoints.
 - Design the database schema: documents, orders, payments, webhook_events, download_grants, audit_log. Include constraints and indexes. Show me the schema and the order state diagram before migrating.
 - Add a minimal frontend page that only calls /health.
-- Give me the exact steps to create the Neon database and R2 bucket.
+- Give me the exact steps to create the Supabase project and storage bucket.
 
 ## Phase 2: documents and preview
 

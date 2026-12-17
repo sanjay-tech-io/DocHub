@@ -18,10 +18,18 @@ const envSchema = z.object({
   // "loopback", "linklocal", "uniquelocal". Empty means trust none.
   TRUST_PROXY: z.string().default(''),
   DATABASE_URL: postgresUrl,
-  R2_ACCOUNT_ID: z.string().regex(/^[0-9a-f]{32}$/, 'must be the 32-character account id'),
-  R2_ACCESS_KEY_ID: z.string().min(1),
-  R2_SECRET_ACCESS_KEY: z.string().min(1),
-  R2_BUCKET: z.string().regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, 'must be a valid bucket name'),
+  // Optional PEM file of the Supabase CA certificate, relative to the repository root.
+  // Without it the operating system's trusted CAs are used. Verification is always on.
+  DATABASE_CA_PATH: z.string().min(1).optional(),
+  // Supabase Storage through its S3-compatible endpoint. Backend access only.
+  SUPABASE_S3_ENDPOINT: z.url({ protocol: /^https$/ }),
+  SUPABASE_S3_REGION: z.string().min(1),
+  SUPABASE_S3_ACCESS_KEY_ID: z.string().min(1),
+  SUPABASE_S3_SECRET_ACCESS_KEY: z.string().min(1),
+  STORAGE_BUCKET: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, 'must be a valid bucket name'),
+  MAX_UPLOAD_BYTES: z.coerce.number().int().min(1).max(52_428_800).default(52_428_800),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -16,7 +16,11 @@ try {
 }
 
 const logger = createLogger(env);
-const app = await buildApp({ env, db: createDatabase(env.DATABASE_URL), logger });
+const app = await buildApp({
+  env,
+  db: createDatabase(env.DATABASE_URL, env.DATABASE_CA_PATH),
+  logger,
+});
 
 // On SIGTERM/SIGINT or a crash: stop accepting requests, finish the ones in flight,
 // close the database pool, then exit.
