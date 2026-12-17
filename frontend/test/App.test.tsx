@@ -1,59 +1,6 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { App } from '../src/App.js';
-
-const documentId = '0b6f5d1e-1111-4222-8333-444455556666';
-const summary = {
-  id: documentId,
-  title: 'Tax guide',
-  description: '',
-  kind: 'PDF',
-  pricePaise: 4900,
-  currency: 'INR',
-  pageCount: 4,
-  previewPath: `/documents/${documentId}/preview`,
-};
-
-function requestUrl(input: Parameters<typeof fetch>[0]): string {
-  if (typeof input === 'string') return input;
-  return input instanceof URL ? input.href : input.url;
-}
-
-function renderApp(
-  respond: (url: string) => Promise<Response>,
-  hash = '',
-): ReturnType<typeof vi.fn<typeof fetch>> {
-  window.location.hash = hash;
-  const fetchMock = vi.fn<typeof fetch>((input) => respond(requestUrl(input)));
-  vi.stubGlobal('fetch', fetchMock);
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
-    <QueryClientProvider client={client}>
-      <App />
-    </QueryClientProvider>,
-  );
-  return fetchMock;
-}
-
-const api = (url: string): Promise<Response> => {
-  if (url.endsWith('/health')) return Promise.resolve(Response.json({ status: 'ok' }));
-  if (url.includes(`/documents/${documentId}`)) {
-    return Promise.resolve(
-      Response.json({
-        ...summary,
-        fileName: 'tax-guide.pdf',
-        mimeType: 'application/pdf',
-        sizeBytes: 2048,
-        samplePath: null,
-      }),
-    );
-  }
-  if (url.includes('/documents')) {
-    return Promise.resolve(Response.json({ items: [summary], nextCursor: null }));
-  }
-  return Promise.resolve(new Response('', { status: 404 }));
-};
+import { detail, documentId, json, publicApi, renderApp, requestUrl, summary } from './helpers.js';
 
 afterEach(() => {
   cleanup();
@@ -61,42 +8,167 @@ afterEach(() => {
   window.location.hash = '';
 });
 
-describe('App', () => {
-  it('shows that the API is up and lists the catalog with a preview image', async () => {
-    const fetchMock = renderApp(api);
+describe('Home', () => {
+  it('has a hero, search, the three steps and a footer', async () => {
+    renderApp(publicApi);
+    expect(screen.getByRole('heading', { level: 1, name: /See the first page/ })).toBeDefined();
+    expect(screen.getByRole('search')).toBeDefined();
+    expect(screen.getByLabelText('Search documents')).toBeDefined();
+    const steps = within(screen.getByRole('heading', { name: 'How it works' }).parentElement!);
+    expect(steps.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Preview'),
+      expect.stringContaining('Pay'),
+      expect.stringContaining('Download'),
+    ]);
+    expect(screen.getByRole('contentinfo')).toBeDefined();
     expect(await screen.findByText('API is up')).toBeDefined();
-    expect(await screen.findByText('Tax guide')).toBeDefined();
-    expect(screen.getByText('₹49.00')).toBeDefined();
-    const image = screen.getByAltText('Preview of Tax guide');
-    expect(image.getAttribute('src')).toMatch(/\/documents\/.*\/preview$/);
+  });
+
+  it('shows loading skeletons, then cards with preview, type and price', async () => {
+    renderApp(publicApi);
+    expect(screen.getByLabelText('Loading documents')).toBeDefined();
+    const card = await screen.findByRole('link', { name: /GST filing guide/ });
+    expect(card.getAttribute('href')).toBe(`#/doc/${documentId}`);
+    expect(within(card).getByText('PDF')).toBeDefined();
+    expect(within(card).getByText('4 pages')).toBeDefined();
+    expect(within(card).getByText('₹49.00')).toBeDefined();
+    expect(within(card).getByAltText('First page of GST filing guide').getAttribute('src')).toMatch(
+      /\/documents\/.*\/preview$/,
+    );
+  });
+
+  it('shows an empty state', async () => {
+    renderApp((url) =>
+      url.endsWith('/health') ? json({ status: 'ok' }) : json({ items: [], nextCursor: null }),
+    );
+    expect(await screen.findByText('Nothing here yet')).toBeDefined();
+  });
+
+  it('shows an error with a working retry', async () => {
+    let fail = true;
+    renderApp((url) => {
+      if (url.endsWith('/health')) return json({ status: 'ok' });
+      return fail
+        ? new Response('', { status: 500 })
+        : json({ items: [summary], nextCursor: null });
+    });
+    const alert = await screen.findByText('The documents could not be loaded.');
+    expect(alert).toBeDefined();
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('link', { name: /GST filing guide/ })).toBeDefined();
+  });
+
+  it('searches the loaded documents in the browser, and can be cleared', async () => {
+    const other = {
+      ...summary,
+      id: '1b6f5d1e-1111-4222-8333-444455556666',
+      title: 'Wedding invitation pack',
+      description: 'Editable templates',
+    };
+    renderApp((url) =>
+      url.endsWith('/health')
+        ? json({ status: 'ok' })
+        : json({ items: [summary, other], nextCursor: null }),
+    );
+    await screen.findByRole('link', { name: /GST filing guide/ });
+    const box = screen.getByLabelText('Search documents');
+
+    fireEvent.change(box, { target: { value: 'wedding' } });
+    expect(screen.queryByRole('link', { name: /GST filing guide/ })).toBeNull();
+    expect(screen.getByRole('link', { name: /Wedding invitation/ })).toBeDefined();
+
+    fireEvent.change(box, { target: { value: 'worked examples' } }); // matches a description
+    expect(screen.getByRole('link', { name: /GST filing guide/ })).toBeDefined();
+
+    fireEvent.change(box, { target: { value: 'nonexistent' } });
+    expect(screen.getByText(/No documents match/)).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(screen.getAllByRole('link', { name: /GST|Wedding/ })).toHaveLength(2);
+  });
+
+  it('only talks to the public API: no seller code or requests for a visitor', async () => {
+    const fetchMock = renderApp(publicApi);
+    await screen.findByRole('link', { name: /GST filing guide/ });
     const urls = fetchMock.mock.calls.map((call) => requestUrl(call[0]));
     expect(urls.every((url) => /\/(health|documents)/.test(url))).toBe(true);
   });
 
-  it('shows page 1 and locks every other page with the price', async () => {
-    renderApp(api, `#/doc/${documentId}`);
-    expect(await screen.findByText('Tax guide', { selector: 'h2' })).toBeDefined();
+  it('shows unreachable when the API cannot be reached or answers wrongly', async () => {
+    renderApp(() => new Response('', { status: 500 }));
+    expect(await screen.findByText('API is unreachable')).toBeDefined();
+    cleanup();
+    renderApp(() => json({ hello: 1 }));
+    expect(await screen.findByText('API is unreachable')).toBeDefined();
+  });
+});
+
+describe('Document page', () => {
+  const open = (body: object = detail) =>
+    renderApp(
+      (url) => (url.includes(`/documents/${documentId}`) ? json(body) : json({ status: 'ok' })),
+      `#/doc/${documentId}`,
+    );
+
+  it('shows the large page 1 preview and locks every other page', async () => {
+    open();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'GST filing guide' }),
+    ).toBeDefined();
+    expect(screen.getByAltText('Page 1 of GST filing guide')).toBeDefined();
     const locked = screen.getByRole('list', { name: 'Locked pages' });
-    expect(locked.querySelectorAll('li')).toHaveLength(3);
+    expect(within(locked).getAllByRole('listitem')).toHaveLength(3);
     expect(screen.getByText('Page 2 is locked')).toBeDefined();
     expect(screen.getByText('Page 4 is locked')).toBeDefined();
     expect(screen.queryByText('Page 1 is locked')).toBeNull();
+    expect(screen.getByText('Full file unlocks after payment')).toBeDefined();
   });
 
-  it('does not download the seller area for visitors', async () => {
-    const fetchMock = renderApp(api);
-    await screen.findByText('Tax guide');
-    expect(fetchMock.mock.calls.some((call) => requestUrl(call[0]).includes('/api/admin'))).toBe(
-      false,
+  it('keeps the price and a disabled Buy button always available', async () => {
+    open();
+    await screen.findByRole('heading', { level: 1, name: 'GST filing guide' });
+    const buttons = screen.getAllByRole('button', { name: 'Payments coming soon' });
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const button of buttons) expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getAllByText('₹49.00').length).toBeGreaterThan(0);
+  });
+
+  it('still shows a locked panel when the page count is unknown', async () => {
+    open({ ...detail, pageCount: null });
+    expect(await screen.findByText('Full file unlocks after payment')).toBeDefined();
+    expect(screen.getByText('The number of pages is not known.')).toBeDefined();
+    expect(screen.queryByRole('list', { name: 'Locked pages' })).toBeNull();
+  });
+
+  it('shows a locked panel for a one-page document and for a file with no preview', async () => {
+    open({ ...detail, pageCount: 1 });
+    expect(await screen.findByText('Full file unlocks after payment')).toBeDefined();
+    expect(screen.getByText(/one page/)).toBeDefined();
+    cleanup();
+    open({ ...detail, kind: 'OTHER', pageCount: null, previewPath: null, fileName: 'plans.dwg' });
+    expect(await screen.findByText('Full file unlocks after payment')).toBeDefined();
+    expect(screen.getByText('There is no preview for this kind of file.')).toBeDefined();
+    expect(screen.queryByAltText(/Page 1 of/)).toBeNull();
+  });
+
+  it('summarises a very long document instead of drawing hundreds of placeholders', async () => {
+    open({ ...detail, pageCount: 300 });
+    await screen.findByRole('list', { name: 'Locked pages' });
+    expect(screen.getByText('…and 279 more locked pages.')).toBeDefined();
+  });
+
+  it('offers a free sample only when there is one', async () => {
+    open({ ...detail, samplePath: `/documents/${documentId}/sample` });
+    const link = await screen.findByRole('link', { name: /free sample/ });
+    expect(link.getAttribute('href')).toMatch(/\/sample$/);
+  });
+
+  it('says so when the document is not found', async () => {
+    renderApp(
+      (url) =>
+        url.includes('/documents/') ? new Response('', { status: 404 }) : json({ status: 'ok' }),
+      `#/doc/${documentId}`,
     );
-  });
-
-  it.each([
-    ['cannot be reached', () => Promise.reject(new TypeError('network'))],
-    ['answers with an error', () => Promise.resolve(new Response('', { status: 500 }))],
-    ['answers with the wrong shape', () => Promise.resolve(Response.json({ hello: 1 }))],
-  ])('shows unreachable when the API %s', async (_name, respond) => {
-    renderApp(respond);
-    expect(await screen.findByText('API is unreachable')).toBeDefined();
+    expect(await screen.findByText('This document could not be found')).toBeDefined();
   });
 });

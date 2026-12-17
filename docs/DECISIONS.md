@@ -112,3 +112,19 @@ The Phase 1 schema supports all of these and enforces part of them. The behaviou
   worker's heap is capped but native image memory is not.
 - **Preview rendering cost**: one 80-megapixel-limit image or PDF page is decoded at a time, in a
   worker thread. Measure on the real instance in Phase 5.
+
+## Frontend design (17 December 2026)
+
+- Look: off-white page, deep navy text, teal as the main colour, amber for prices and locked content.
+  No icon or UI library; a few inline SVGs. Motion is subtle and switched off for people who ask for
+  reduced motion.
+- **The browser bundle has no zod.** The frontend imports types only from `@docstore/shared` and checks
+  API answers with small hand-written guards in `frontend/src/api.ts`. If a response shape changes,
+  update the guards and the shared type together. The server still validates every request with zod.
+- **Search runs in the browser** over the pages already loaded (24 per page). **Later task:** add a
+  server-side search (`GET /documents?q=`, a Postgres full-text or trigram index on title and
+  description) so search covers the whole catalog. No type filter chips for now.
+- Admin calls use `/api/admin/*` on the site's own origin (Vercel rewrite / Vite proxy), public calls go
+  straight to the API.
+- When a document's page count is unknown, the page still shows a locked panel saying the full file
+  unlocks after payment.

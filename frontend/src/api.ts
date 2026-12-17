@@ -1,20 +1,13 @@
-import {
-  adminDocumentListSchema,
-  adminDocumentSchema,
-  completeUploadResponseSchema,
-  documentListSchema,
-  healthResponseSchema,
-  publicDocumentSchema,
-  sessionResponseSchema,
-  signedUploadSchema,
-  errorResponseSchema,
-  type AdminDocument,
-  type AdminDocumentList,
-  type CompleteUpload,
-  type DocumentList,
-  type HealthResponse,
-  type PublicDocument,
-  type RequestUpload,
+// Types only: importing a value from @docstore/shared would pull zod into the browser bundle.
+import type {
+  AdminDocument,
+  AdminDocumentList,
+  CompleteUpload,
+  DocumentList,
+  HealthResponse,
+  PublicDocument,
+  PublicDocumentSummary,
+  RequestUpload,
 } from '@docstore/shared';
 
 const configured = import.meta.env['VITE_API_URL'] as string | undefined;
@@ -27,6 +20,8 @@ export const API_URL = configured ?? 'http://localhost:3000';
  * Vite), so the session cookie is first-party and survives blocked third-party cookies.
  */
 export const ADMIN_BASE = '/api/admin';
+/** Same as the server's limit; the server checks again. */
+export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 export class ApiError extends Error {
   constructor(
@@ -38,39 +33,100 @@ export class ApiError extends Error {
   }
 }
 
-async function failure(response: Response): Promise<ApiError> {
-  const parsed = errorResponseSchema.safeParse(await response.json().catch(() => null));
-  return parsed.success
-    ? new ApiError(response.status, parsed.data.error.code, parsed.data.error.message)
-    : new ApiError(response.status, 'UNKNOWN', `The request failed (${response.status}).`);
+// --- Checking what the server sent -------------------------------------------------------
+
+type Json = Record<string, unknown>;
+const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null;
+const isString = (value: unknown): value is string => typeof value === 'string';
+const isNumber = (value: unknown): value is number => typeof value === 'number';
+const orNull = (check: (value: unknown) => boolean) => (value: unknown) =>
+  value === null || check(value);
+
+function shape(value: unknown, checks: Record<string, (value: unknown) => boolean>): boolean {
+  return isObject(value) && Object.entries(checks).every(([key, check]) => check(value[key]));
 }
 
-function timeout(signal?: AbortSignal): AbortSignal {
-  return signal
-    ? AbortSignal.any([signal, AbortSignal.timeout(15_000)])
-    : AbortSignal.timeout(15_000);
+const summaryChecks = {
+  id: isString,
+  title: isString,
+  description: isString,
+  kind: isString,
+  pricePaise: isNumber,
+  pageCount: orNull(isNumber),
+  previewPath: orNull(isString),
+};
+const detailChecks = {
+  ...summaryChecks,
+  fileName: isString,
+  mimeType: isString,
+  sizeBytes: isNumber,
+  samplePath: orNull(isString),
+};
+const adminChecks = {
+  ...detailChecks,
+  status: isString,
+  previewStatus: isString,
+  previewError: orNull(isString),
+  hasSellerPreview: (value: unknown) => typeof value === 'boolean',
+};
+
+// The caller names the type the checks above prove; one cast lives here instead of at every call.
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
+function expect<T>(value: unknown, ok: boolean, what: string): T {
+  if (!ok) throw new ApiError(502, 'BAD_RESPONSE', `The server sent an unexpected ${what}.`);
+  return value as T;
 }
+
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
+function list<T>(value: unknown, checks: Record<string, (v: unknown) => boolean>, what: string): T {
+  const ok =
+    isObject(value) &&
+    Array.isArray(value['items']) &&
+    value['items'].every((item) => shape(item, checks)) &&
+    orNull(isString)(value['nextCursor']);
+  return expect<T>(value, ok, what);
+}
+
+async function failure(response: Response): Promise<ApiError> {
+  const body: unknown = await response.json().catch(() => null);
+  const error = isObject(body) && isObject(body['error']) ? body['error'] : null;
+  if (error && isString(error['code']) && isString(error['message'])) {
+    return new ApiError(response.status, error['code'], error['message']);
+  }
+  return new ApiError(response.status, 'UNKNOWN', `The request failed (${response.status}).`);
+}
+
+function timeout(signal?: AbortSignal | null): AbortSignal {
+  const limit = AbortSignal.timeout(15_000);
+  return signal ? AbortSignal.any([signal, limit]) : limit;
+}
+
+// --- Public ------------------------------------------------------------------------------
 
 export async function fetchHealth(signal: AbortSignal): Promise<HealthResponse> {
   const response = await fetch(`${API_URL}/health`, { signal: timeout(signal) });
   if (!response.ok) throw new Error(`health check returned ${response.status}`);
-  return healthResponseSchema.parse(await response.json());
+  const body: unknown = await response.json();
+  return expect<HealthResponse>(body, isObject(body) && body['status'] === 'ok', 'answer');
 }
 
 export async function fetchDocuments(signal: AbortSignal, cursor?: string): Promise<DocumentList> {
   const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
   const response = await fetch(`${API_URL}/documents${query}`, { signal: timeout(signal) });
   if (!response.ok) throw await failure(response);
-  return documentListSchema.parse(await response.json());
+  return list<DocumentList>(await response.json(), summaryChecks, 'document list');
 }
 
 export async function fetchDocument(id: string, signal: AbortSignal): Promise<PublicDocument> {
   const response = await fetch(`${API_URL}/documents/${id}`, { signal: timeout(signal) });
   if (!response.ok) throw await failure(response);
-  return publicDocumentSchema.parse(await response.json());
+  const body: unknown = await response.json();
+  return expect<PublicDocument>(body, shape(body, detailChecks), 'document');
 }
 
-// --- Admin ---------------------------------------------------------------------------
+export type { PublicDocumentSummary };
+
+// --- Admin -------------------------------------------------------------------------------
 
 let csrfToken = '';
 
@@ -85,21 +141,28 @@ async function admin(path: string, init: RequestInit = {}): Promise<Response> {
     ...init,
     headers,
     credentials: 'same-origin',
-    signal: timeout(init.signal ?? undefined),
+    signal: timeout(init.signal),
   });
   if (!response.ok) throw await failure(response);
   return response;
 }
 
+async function readCsrf(response: Response): Promise<void> {
+  const body: unknown = await response.json();
+  csrfToken = expect<{ csrfToken: string }>(
+    body,
+    shape(body, { csrfToken: isString }),
+    'session',
+  ).csrfToken;
+}
+
 export async function adminLogin(password: string): Promise<void> {
-  const response = await admin('/login', { method: 'POST', body: JSON.stringify({ password }) });
-  csrfToken = sessionResponseSchema.parse(await response.json()).csrfToken;
+  await readCsrf(await admin('/login', { method: 'POST', body: JSON.stringify({ password }) }));
 }
 
 /** Resolves if a session exists (and learns its CSRF token); rejects with 401 otherwise. */
 export async function adminSession(): Promise<void> {
-  const response = await admin('/session');
-  csrfToken = sessionResponseSchema.parse(await response.json()).csrfToken;
+  await readCsrf(await admin('/session'));
 }
 
 export async function adminLogout(): Promise<void> {
@@ -109,15 +172,17 @@ export async function adminLogout(): Promise<void> {
 
 export async function adminDocuments(): Promise<AdminDocumentList> {
   const response = await admin('/documents?limit=60');
-  return adminDocumentListSchema.parse(await response.json());
+  return list<AdminDocumentList>(await response.json(), adminChecks, 'document list');
 }
 
 export async function adminAction(
   id: string,
   action: 'publish' | 'archive' | 'retry-preview',
 ): Promise<AdminDocument> {
-  const response = await admin(`/documents/${id}/${action}`, { method: 'POST' });
-  return adminDocumentSchema.parse(await response.json());
+  const body: unknown = await (
+    await admin(`/documents/${id}/${action}`, { method: 'POST' })
+  ).json();
+  return expect<AdminDocument>(body, shape(body, adminChecks), 'document');
 }
 
 /**
@@ -130,8 +195,13 @@ export async function uploadFile(
   details: CompleteUpload,
   onProgress: (percent: number) => void,
 ): Promise<AdminDocument> {
-  const signed = signedUploadSchema.parse(
-    await (await admin('/uploads', { method: 'POST', body: JSON.stringify(request) })).json(),
+  const asked: unknown = await (
+    await admin('/uploads', { method: 'POST', body: JSON.stringify(request) })
+  ).json();
+  const signed = expect<{ uploadId: string; url: string; headers: Record<string, string> }>(
+    asked,
+    shape(asked, { uploadId: isString, url: isString, headers: isObject }),
+    'upload ticket',
   );
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -156,9 +226,12 @@ export async function uploadFile(
     };
     xhr.send(file);
   });
-  const done = await admin(`/uploads/${signed.uploadId}/complete`, {
-    method: 'POST',
-    body: JSON.stringify(details),
-  });
-  return completeUploadResponseSchema.parse(await done.json()).document;
+  const done: unknown = await (
+    await admin(`/uploads/${signed.uploadId}/complete`, {
+      method: 'POST',
+      body: JSON.stringify(details),
+    })
+  ).json();
+  const document = isObject(done) ? done['document'] : null;
+  return expect<AdminDocument>(document, shape(document, adminChecks), 'document');
 }
