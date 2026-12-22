@@ -22,6 +22,14 @@ How to use: make an empty folder, save "Part A" as `CLAUDE.md` in it, open Claud
 - `DEV_PAYMENT_STUB` marks orders paid without payment. It must be impossible in production (env validation and the route both refuse).
 - Details and open items: `docs/DECISIONS.md`, section "Video sessions".
 
+## Product direction (2026-12-22)
+
+DocStore is moving from a single-seller shop to a multi-tenant creator platform: creators, coaches and consultants sell digital products and paid 1-on-1 sessions to their own customers.
+
+- Stage 1 is the frontend mock only: the landing page (`#/`) and the sample storefront (`#/sample`).
+- The current backend and the payment rules in this file still describe the single-seller system.
+- Creator accounts, per-creator storage and listings, payouts (Razorpay Route or similar, not yet verified) and a platform fee are NOT designed yet. Do not start any of them without a plan I approve.
+
 ## File types
 The seller can sell any file type. The buyer always downloads the original, unchanged. The preview depends on the type:
 - PDF: page 1, rendered to a compressed WebP image. A preview is always an image rendered from page 1, never a copied PDF page.

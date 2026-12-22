@@ -35,12 +35,12 @@ export function DropZone({
         setDragging(false);
       }}
       onDrop={drop}
-      className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed p-8 text-center transition has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink ${
+      className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed p-8 text-center transition has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal ${
         dragging
-          ? 'border-ink bg-accent-soft'
+          ? 'border-teal bg-sand'
           : file
-            ? 'border-ink/50 bg-sunk'
-            : 'border-line-strong bg-card hover:border-ink hover:bg-sunk'
+            ? 'border-teal/50 bg-sand'
+            : 'border-line-strong bg-paper hover:border-teal hover:bg-sand'
       } ${disabled ? 'pointer-events-none opacity-60' : ''}`}
     >
       <input
@@ -56,23 +56,23 @@ export function DropZone({
       />
       {file ? (
         <>
-          <span className="flex size-10 items-center justify-center rounded-sm bg-accent text-ink">
+          <span className="flex size-10 items-center justify-center rounded-sm bg-orange text-teal">
             <CheckIcon />
           </span>
           <span className="max-w-full break-all text-base font-semibold">{file.name}</span>
-          <span className="text-sm text-ink-soft">
+          <span className="text-sm text-muted">
             {formatSize(file.size)} · click or drop to choose a different file
           </span>
         </>
       ) : (
         <>
-          <span className="flex size-12 items-center justify-center rounded-sm bg-sunk text-ink">
+          <span className="flex size-12 items-center justify-center rounded-sm bg-sand text-teal">
             <UploadIcon width={26} height={26} />
           </span>
           <span className="text-base font-semibold">
             {dragging ? 'Drop the file to select it' : 'Drop a file here, or click to choose one'}
           </span>
-          <span className="text-sm text-ink-soft">Any file type, up to 50 MB</span>
+          <span className="text-sm text-muted">Any file type, up to 50 MB</span>
         </>
       )}
     </label>

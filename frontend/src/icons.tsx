@@ -110,7 +110,7 @@ export function HeroArt() {
         cy="298"
         rx="88"
         ry="8"
-        className="animate-ground fill-band-shadow"
+        className="animate-ground fill-teal"
         style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
       />
       <g className="animate-float" style={{ animationDelay: '-1.2s' }}>
@@ -120,7 +120,7 @@ export function HeroArt() {
           width="190"
           height="236"
           rx="4"
-          className="fill-sunk stroke-line"
+          className="fill-sand stroke-line"
           transform="rotate(7 157 152)"
         />
       </g>
@@ -131,7 +131,7 @@ export function HeroArt() {
           width="190"
           height="236"
           rx="4"
-          className="fill-accent-soft stroke-accent-hover"
+          className="fill-sand stroke-orange"
           transform="rotate(-5 143 146)"
         />
       </g>
@@ -142,7 +142,7 @@ export function HeroArt() {
           width="190"
           height="236"
           rx="4"
-          className="fill-card stroke-line"
+          className="fill-paper stroke-line"
           strokeWidth="2"
         />
         <rect x="76" y="46" width="90" height="10" className="fill-teal" />
@@ -150,7 +150,7 @@ export function HeroArt() {
         <rect x="76" y="82" width="140" height="6" className="fill-teal" opacity="0.5" />
         <rect x="76" y="96" width="150" height="6" className="fill-teal" opacity="0.5" />
         <rect x="76" y="110" width="110" height="6" className="fill-teal" opacity="0.5" />
-        <rect x="57" y="140" width="188" height="117" rx="3" className="fill-accent-soft" />
+        <rect x="57" y="140" width="188" height="117" rx="3" className="fill-sand" />
         <rect x="76" y="156" width="150" height="6" className="fill-teal" opacity="0.18" />
         <rect x="76" y="170" width="130" height="6" className="fill-teal" opacity="0.18" />
         <rect x="125" y="196" width="52" height="40" rx="4" className="fill-orange" />

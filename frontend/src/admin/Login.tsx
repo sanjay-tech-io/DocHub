@@ -27,16 +27,16 @@ export default function Login({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <div className="mx-auto mt-8 w-full max-w-md animate-fade-up rounded-md border border-line bg-card p-6 sm:mt-16 sm:p-8">
-      <h1 className="text-2xl font-semibold">Seller sign in</h1>
-      <p className="mt-2 text-ink-soft">Only the seller needs to sign in. Buyers never do.</p>
+    <div className="mx-auto mt-8 w-full max-w-md animate-fade-up rounded-md border border-line bg-paper p-6 sm:mt-16 sm:p-8">
+      <h1 className="text-2xl font-bold">Seller sign in</h1>
+      <p className="mt-2 text-muted">Only the seller needs to sign in. Buyers never do.</p>
 
       <form onSubmit={submit} className="mt-8 space-y-4" noValidate>
         <div>
           <label htmlFor="password" className="block text-sm font-semibold">
             Password
           </label>
-          <div className="mt-2 flex h-12 items-center rounded-sm border border-line-strong bg-card transition-colors focus-within:border-ink">
+          <div className="mt-2 flex h-12 items-center rounded-sm border border-line-strong bg-paper transition-colors focus-within:border-teal">
             <input
               id="password"
               type={visible ? 'text' : 'password'}
@@ -58,7 +58,7 @@ export default function Login({ onDone }: { onDone: () => void }) {
               }}
               aria-pressed={visible}
               aria-label={visible ? 'Hide password' : 'Show password'}
-              className="mr-2 rounded-sm p-2 text-ink-soft transition-colors hover:text-ink"
+              className="mr-2 rounded-sm p-2 text-muted transition-colors hover:text-teal"
             >
               {visible ? <EyeOffIcon /> : <EyeIcon />}
             </button>

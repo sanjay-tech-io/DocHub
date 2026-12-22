@@ -23,14 +23,14 @@ export default function Dashboard({ onSignedOut }: { onSignedOut: () => void }) 
   return (
     <div className="space-y-8 py-8">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-3xl font-semibold">Seller dashboard</h1>
+        <h1 className="text-3xl font-bold">Seller dashboard</h1>
         <button
           type="button"
           disabled={logout.isPending}
           onClick={() => {
             logout.mutate();
           }}
-          className="btn btn-secondary"
+          className="btn btn-secondary shrink-0 whitespace-nowrap"
         >
           Sign out
         </button>
@@ -39,7 +39,7 @@ export default function Dashboard({ onSignedOut }: { onSignedOut: () => void }) 
       <UploadPanel onUploaded={refresh} />
 
       <section aria-labelledby="docs-heading">
-        <h2 id="docs-heading" className="text-xl font-semibold">
+        <h2 id="docs-heading" className="text-xl font-bold">
           Your documents
         </h2>
         <div className="mt-4">
@@ -56,7 +56,7 @@ export default function Dashboard({ onSignedOut }: { onSignedOut: () => void }) 
             </p>
           )}
           {list.data?.items.length === 0 && (
-            <p className="rounded-md border border-dashed border-line bg-card p-8 text-center text-ink-soft">
+            <p className="rounded-md border border-dashed border-line bg-paper p-8 text-center text-muted">
               Nothing uploaded yet. Drop your first file in the box above.
             </p>
           )}

@@ -59,10 +59,10 @@ export function UploadPanel({ onUploaded }: { onUploaded: () => void }) {
   return (
     <form
       onSubmit={submit}
-      className="space-y-6 rounded-md border border-line bg-card p-6"
+      className="space-y-6 rounded-md border border-line bg-paper p-6"
       aria-labelledby="upload-heading"
     >
-      <h2 id="upload-heading" className="text-xl font-semibold">
+      <h2 id="upload-heading" className="text-xl font-bold">
         Upload a document
       </h2>
       <DropZone file={file} onFile={setFile} disabled={upload.isPending} />
@@ -126,11 +126,11 @@ export function UploadPanel({ onUploaded }: { onUploaded: () => void }) {
             className="h-2 overflow-hidden rounded-sm bg-line"
           >
             <div
-              className="h-full bg-ink transition-[width] duration-200"
+              className="h-full bg-teal transition-[width] duration-200"
               style={{ width: `${progress}%` }}
             />
           </div>
-          <p className="mt-2 text-sm text-ink-soft" role="status">
+          <p className="mt-2 text-sm text-muted" role="status">
             {checking ? 'Checking the file…' : `Uploading… ${progress}%`}
           </p>
         </div>

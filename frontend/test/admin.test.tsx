@@ -194,7 +194,9 @@ describe('Seller dashboard', () => {
   it('lists documents with preview status, and offers only the right actions', async () => {
     renderApp(signedIn, '#/admin');
     expect(await screen.findByRole('heading', { name: 'Seller dashboard' })).toBeDefined();
-    const rows = (await screen.findAllByRole('listitem')).filter((li) => li.querySelector('h3'));
+    // The header has list items of its own, so wait for a document before counting.
+    await screen.findByRole('heading', { name: 'Document 1' });
+    const rows = screen.getAllByRole('listitem').filter((li) => li.querySelector('h3'));
     expect(rows).toHaveLength(4);
     const [ready, making, failed, published] = rows as [
       HTMLElement,

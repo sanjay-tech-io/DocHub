@@ -10,44 +10,56 @@ afterEach(() => {
 
 describe('Header navigation', () => {
   const nav = () => within(screen.getByRole('navigation', { name: 'Main' }));
+  const current = () =>
+    nav()
+      .queryAllByRole('link')
+      .filter((a) => a.getAttribute('aria-current') === 'page')
+      .map((a) => a.textContent);
 
-  it('lists Home, Sessions then Seller, and the logo goes home', () => {
+  it('lists the pages, the landing sections, sign-in and the sample', () => {
     renderApp(publicApi);
-    expect(
-      nav()
-        .getAllByRole('link')
-        .map((a) => a.textContent),
-    ).toEqual(['Home', 'Sessions', 'Seller']);
+    const names = nav()
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
+    expect(names).toEqual([
+      'Home',
+      'Digital products',
+      'Sessions',
+      'How it works',
+      'Sign in',
+      'Sample storefront',
+    ]);
+    expect(nav().getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('#/admin');
+    expect(nav().getByRole('link', { name: 'Sample storefront' }).getAttribute('href')).toBe(
+      '#/sample',
+    );
     const logo = screen.getAllByRole('link', { name: 'DocStore' })[0]!;
     expect(logo.getAttribute('href')).toBe('#/');
   });
 
-  it('marks Home as current on the home page', () => {
+  it('marks Home as current on the landing page only', async () => {
     renderApp(publicApi);
-    expect(nav().getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe('page');
-    expect(nav().getByRole('link', { name: 'Seller' }).hasAttribute('aria-current')).toBe(false);
-  });
-
-  it('keeps Home current on a document page', async () => {
+    expect(current()).toEqual(['Home']);
+    cleanup();
     renderApp(publicApi, `#/doc/${documentId}`);
     expect(await screen.findByRole('heading', { level: 1 })).toBeDefined();
-    expect(nav().getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe('page');
-    expect(nav().getByRole('link', { name: 'Seller' }).hasAttribute('aria-current')).toBe(false);
+    expect(current()).toEqual([]);
   });
 
-  it('marks Seller as current on the seller pages, and follows the address', () => {
+  it('marks Sign in as current on the seller pages, and follows the address', () => {
     renderApp(publicApi);
     window.location.hash = '#/admin';
     fireEvent(window, new HashChangeEvent('hashchange'));
-    expect(nav().getByRole('link', { name: 'Seller' }).getAttribute('aria-current')).toBe('page');
-    expect(nav().getByRole('link', { name: 'Home' }).hasAttribute('aria-current')).toBe(false);
+    expect(current()).toEqual(['Sign in']);
   });
 });
 
-describe('Home', () => {
+describe('Catalogue (#/browse)', () => {
   it('has a hero, search, the three steps and a footer', async () => {
-    renderApp(publicApi);
-    expect(screen.getByRole('heading', { level: 1, name: /See the first page/ })).toBeDefined();
+    renderApp(publicApi, '#/browse');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /See the first page/ }),
+    ).toBeDefined();
     expect(screen.getByRole('search')).toBeDefined();
     expect(screen.getByLabelText('Search documents')).toBeDefined();
     const steps = within(screen.getByRole('heading', { name: 'How it works' }).parentElement!);
@@ -61,8 +73,8 @@ describe('Home', () => {
   });
 
   it('shows loading skeletons, then cards with preview, type and price', async () => {
-    renderApp(publicApi);
-    expect(screen.getByLabelText('Loading documents')).toBeDefined();
+    renderApp(publicApi, '#/browse');
+    expect(await screen.findByLabelText('Loading documents')).toBeDefined();
     const card = await screen.findByRole('link', { name: /GST filing guide/ });
     expect(card.getAttribute('href')).toBe(`#/doc/${documentId}`);
     expect(within(card).getByText('PDF')).toBeDefined();
@@ -74,8 +86,10 @@ describe('Home', () => {
   });
 
   it('shows an empty state', async () => {
-    renderApp((url) =>
-      url.endsWith('/health') ? json({ status: 'ok' }) : json({ items: [], nextCursor: null }),
+    renderApp(
+      (url) =>
+        url.endsWith('/health') ? json({ status: 'ok' }) : json({ items: [], nextCursor: null }),
+      '#/browse',
     );
     expect(await screen.findByText('Nothing here yet')).toBeDefined();
   });
@@ -87,7 +101,7 @@ describe('Home', () => {
       return fail
         ? new Response('', { status: 500 })
         : json({ items: [summary], nextCursor: null });
-    });
+    }, '#/browse');
     const alert = await screen.findByText('The documents could not be loaded.');
     expect(alert).toBeDefined();
     fail = false;
@@ -102,10 +116,12 @@ describe('Home', () => {
       title: 'Wedding invitation pack',
       description: 'Editable templates',
     };
-    renderApp((url) =>
-      url.endsWith('/health')
-        ? json({ status: 'ok' })
-        : json({ items: [summary, other], nextCursor: null }),
+    renderApp(
+      (url) =>
+        url.endsWith('/health')
+          ? json({ status: 'ok' })
+          : json({ items: [summary, other], nextCursor: null }),
+      '#/browse',
     );
     await screen.findByRole('link', { name: /GST filing guide/ });
     const box = screen.getByLabelText('Search documents');
@@ -124,17 +140,17 @@ describe('Home', () => {
   });
 
   it('only talks to the public API: no seller code or requests for a visitor', async () => {
-    const fetchMock = renderApp(publicApi);
+    const fetchMock = renderApp(publicApi, '#/browse');
     await screen.findByRole('link', { name: /GST filing guide/ });
     const urls = fetchMock.mock.calls.map((call) => requestUrl(call[0]));
     expect(urls.every((url) => /\/(health|documents)/.test(url))).toBe(true);
   });
 
   it('shows unreachable when the API cannot be reached or answers wrongly', async () => {
-    renderApp(() => new Response('', { status: 500 }));
+    renderApp(() => new Response('', { status: 500 }), '#/browse');
     expect(await screen.findByText('API is unreachable')).toBeDefined();
     cleanup();
-    renderApp(() => json({ hello: 1 }));
+    renderApp(() => json({ hello: 1 }), '#/browse');
     expect(await screen.findByText('API is unreachable')).toBeDefined();
   });
 });

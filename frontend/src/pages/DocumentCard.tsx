@@ -13,7 +13,7 @@ export function DocumentCard({ item, index }: { item: PublicDocumentSummary; ind
     >
       <a
         href={`#/doc/${item.id}`}
-        className="group flex h-full flex-col overflow-hidden rounded-md border border-line bg-card transition-colors duration-150 hover:border-ink"
+        className="group flex h-full flex-col overflow-hidden rounded-md border border-line bg-paper transition-colors duration-150 hover:border-teal"
       >
         <PreviewImage
           src={item.previewPath ? `${API_URL}${item.previewPath}` : null}
@@ -22,15 +22,13 @@ export function DocumentCard({ item, index }: { item: PublicDocumentSummary; ind
           imageClassName="object-cover object-top "
         />
         <div className="flex flex-1 flex-col gap-2 p-4">
-          <div className="flex items-center gap-2 text-xs text-ink-soft">
-            <span className="badge bg-sunk text-ink">{kindLabel(item.kind)}</span>
+          <div className="flex items-center gap-2 text-xs text-muted">
+            <span className="badge bg-sand text-teal">{kindLabel(item.kind)}</span>
             {pages && <span>{pages}</span>}
           </div>
-          <h3 className="line-clamp-2 font-serif text-base font-semibold leading-snug">
-            {item.title}
-          </h3>
-          <p className="mt-auto pt-2 text-lg font-semibold text-ink">
-            <span className="rounded-sm bg-accent px-2">{formatPrice(item.pricePaise)}</span>
+          <h3 className="line-clamp-2 font-serif text-base font-bold leading-snug">{item.title}</h3>
+          <p className="mt-auto pt-2 text-lg font-semibold text-teal">
+            <span className="rounded-sm bg-orange px-2">{formatPrice(item.pricePaise)}</span>
           </p>
         </div>
       </a>
@@ -40,7 +38,7 @@ export function DocumentCard({ item, index }: { item: PublicDocumentSummary; ind
 
 export function CardSkeleton() {
   return (
-    <li aria-hidden="true" className="overflow-hidden rounded-md border border-line bg-card">
+    <li aria-hidden="true" className="overflow-hidden rounded-md border border-line bg-paper">
       <div className="animate-shimmer aspect-[4/3] bg-line/70" />
       <div className="space-y-4 p-4">
         <div className="animate-shimmer h-4 w-24 rounded-sm bg-line/70" />

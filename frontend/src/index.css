@@ -1,80 +1,112 @@
 @import 'tailwindcss';
 
 /*
- * IBM Plex, self-hosted (SIL Open Font License, see src/fonts/LICENSE-IBM-Plex.txt). Only the
- * weights the site uses, Latin plus the rupee sign. Serif 600 for headings, Sans 400 and 600.
+ * Fraunces (headings, prices, numerals) and Manrope (body and UI), self-hosted variable fonts from
+ * the @fontsource-variable packages, Latin only (SIL Open Font License; copies of the licences are
+ * in src/assets/fonts/). The two Latin files are preloaded by the plugin in vite.config.ts.
  */
 @font-face {
-  font-family: 'IBM Plex Serif';
+  font-family: 'Fraunces Variable';
   font-style: normal;
-  font-weight: 600;
+  font-weight: 100 900;
   font-display: swap;
-  src: url('./fonts/ibm-plex-serif-600.woff2') format('woff2');
+  src: url('@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'IBM Plex Sans';
+  font-family: 'Manrope Variable';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 200 800;
   font-display: swap;
-  src: url('./fonts/ibm-plex-sans-400.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'IBM Plex Sans';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('./fonts/ibm-plex-sans-600.woff2') format('woff2');
+  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/*
+ * The rupee sign is not in the Latin subsets, so two files of about 1 KB each hold only U+20B9,
+ * weights 400 to 700. Made once with fontTools 4 from the packages' *-latin-ext-wght-normal.woff2:
+ * fontTools.subset (flavor woff2, unicodes U+20B9, no layout features), then
+ * varLib.instancer to limit the wght axis. fontTools is not a project dependency. They are not
+ * preloaded: most pages show no price.
+ */
+@font-face {
+  font-family: 'DocStore Rupee Serif';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./assets/fonts/rupee-fraunces.woff2') format('woff2');
+  unicode-range: U+20B9;
+}
+@font-face {
+  font-family: 'DocStore Rupee Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./assets/fonts/rupee-manrope.woff2') format('woff2');
+  unicode-range: U+20B9;
+}
+
+/* Local fallbacks, sized to the web fonts so that the swap moves the text as little as possible. */
+@font-face {
+  font-family: 'Fraunces Fallback';
+  src: local('Georgia Bold'), local('Georgia-Bold'), local('Georgia');
+  size-adjust: 96.5%;
+  ascent-override: 101.4%;
+  descent-override: 26.4%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Manrope Fallback';
+  src: local('Arial');
+  size-adjust: 102.5%;
+  ascent-override: 104%;
+  descent-override: 29.3%;
+  line-gap-override: 0%;
+}
+
+/*
+ * The one source of truth for colour, shape, shadow and type. Tailwind's own colours, radii,
+ * shadows and font families are cleared, so a class outside this list does nothing.
+ */
 @theme {
-  /*
-   * The palette lives here and nowhere else. Three base colours (about 50 / 30 / 20 percent of
-   * a page); every other shade is mixed from them, so a change here recolours the whole site.
-   * Contrast ratios are listed in docs/DECISIONS.md, section "Colour scheme".
-   */
-  --color-cream: #f3ebdd; /* 50%: page and large surfaces */
-  --color-teal: #013230; /* 30%: header, footer, hero band, text, borders (as tints) */
-  --color-orange: #ff6a1f; /* 20%: primary buttons, active underline, prices, locks, art */
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --font-*: initial;
 
-  /* Cream family (surfaces). */
-  --color-paper: var(--color-cream);
-  --color-card: #f8f4ec; /* cream, 45% lighter */
-  --color-sunk: #e2ded1; /* cream with 7% teal: skeletons, quiet chips */
+  --color-cream: #f3ebdd; /* about 50%: page background */
+  --color-teal: #013230; /* about 30%: bands, text, borders */
+  --color-orange: #ff6a1f; /* about 20%: buttons and accents. Never small text on cream. */
+  --color-paper: #fffdf8; /* cards */
+  --color-sand: #e4d8c2; /* third cover colour, quiet fills */
 
-  /* Teal family used on cream (text and lines). */
-  --color-ink: var(--color-teal);
-  --color-ink-soft: #365b56; /* teal 78% over cream: muted text */
-  --color-line: #c3c6ba; /* teal 20% over cream: decorative borders and dividers */
-  --color-line-strong: #678079; /* teal 58% over cream: borders of controls (3:1 or more) */
+  /* The same colours, see-through. */
+  --color-muted: color-mix(in srgb, #013230 78%, transparent); /* muted text */
+  --color-cream-muted: color-mix(in srgb, #f3ebdd 78%, transparent); /* muted text on teal */
+  --color-line: color-mix(in srgb, #013230 20%, transparent); /* decorative dividers */
+  --color-line-strong: color-mix(in srgb, #013230 55%, transparent); /* inputs, dashed boxes */
 
-  /* Orange family. Text on orange is always teal. Orange is never small text on cream. */
-  --color-accent: var(--color-orange);
-  --color-accent-hover: #fd8445; /* orange 80% over cream */
-  --color-accent-soft: #f5d1b7; /* orange 20% over cream: highlight panels */
-
-  /* Teal bands (header, footer, hero): cream text, orange accents. */
-  --color-band: var(--color-teal);
-  --color-on-band: var(--color-cream);
-  --color-on-band-soft: #bec2b7; /* cream 78% over teal: muted text */
-  --color-band-line: #3e605b; /* cream 25% over teal: dividers */
-  --color-band-hover: #194541; /* cream 10% over teal: hover wash */
-  --color-band-shadow: #011c1a; /* teal darkened: the illustration's ground shadow */
-
-  /* States, kept apart from orange on purpose. */
+  /* For error and success messages only. 7:1 or better on paper and cream. */
   --color-danger: #9b1c14;
-  --color-danger-soft: #f8ddd8;
-  --color-danger-bright: #ff9c92; /* on teal */
   --color-success: #17653a;
-  --color-success-soft: #dcebdd;
-  --color-success-bright: #6fd79a; /* on teal */
 
-  --font-sans:
-    'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
-  --font-serif: 'IBM Plex Serif', ui-serif, Georgia, Cambria, 'Times New Roman', serif;
+  --font-sans: 'Manrope Variable', 'DocStore Rupee Sans', 'Manrope Fallback', system-ui, sans-serif;
+  --font-serif: 'Fraunces Variable', 'DocStore Rupee Serif', 'Fraunces Fallback', Georgia, serif;
 
-  /* Corners: 4px for controls, at most 6px for cards. Nothing is round. */
+  /* The only two radii: 4px for buttons, inputs, slots and small boxes, 6px for cards and panels. */
   --radius-sm: 4px;
   --radius-md: 6px;
+
+  /* Hard offset shadows only, never blurred. */
+  --shadow-lift: 0 5px 0 #013230;
+  --shadow-hard: 8px 8px 0 #013230;
+  --shadow-hard-lg: 10px 10px 0 #013230;
+  --shadow-hard-orange: 8px 8px 0 #ff6a1f;
+  --shadow-hard-orange-lg: 10px 10px 0 #ff6a1f;
 
   --animate-fade-up: fade-up 0.4s ease-out both;
   --animate-shimmer: shimmer 1.4s ease-in-out infinite;
@@ -101,7 +133,11 @@
       opacity: 0.5;
     }
   }
-  /* The document stack: 10px up and down over 6 seconds. Only transform and opacity change. */
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
   @keyframes float {
     0%,
     100% {
@@ -111,7 +147,6 @@
       transform: translateY(-10px);
     }
   }
-  /* The shadow on the ground shrinks and fades as the stack rises. */
   @keyframes ground {
     0%,
     100% {
@@ -127,10 +162,10 @@
 
 @layer base {
   html {
-    background: var(--color-paper);
-    color: var(--color-ink);
+    background: var(--color-cream);
+    color: var(--color-teal);
     font-family: var(--font-sans);
-    scroll-behavior: smooth;
+    line-height: 1.55;
     -webkit-tap-highlight-color: transparent;
   }
   body {
@@ -140,31 +175,34 @@
   h2,
   h3 {
     font-family: var(--font-serif);
-    font-weight: 600;
+    font-weight: 700;
   }
-  /* One clear focus ring for everything a keyboard can reach. */
   :focus-visible {
-    outline: 2px solid var(--color-teal);
-    outline-offset: 2px;
-    box-shadow: 0 0 0 2px var(--color-cream);
-    border-radius: 4px;
+    outline: 3px solid var(--color-teal);
+    outline-offset: 3px;
+  }
+  .on-teal :focus-visible {
+    outline-color: var(--color-cream);
   }
   /*
    * Plain links, buttons and fields that carry no class (the sessions pages) take the palette
-   * too. These rules only set colour, so they change no sizes or spacing.
+   * too. These rules set colour, border and corners only.
    */
   a:not([class]) {
-    color: var(--color-ink);
+    color: var(--color-teal);
     text-decoration: underline;
   }
   button:not([class]) {
-    border: 1px solid var(--color-orange);
-    background: var(--color-accent);
-    color: var(--color-ink);
-    font-weight: 600;
+    border: 2px solid var(--color-teal);
+    border-radius: var(--radius-sm);
+    background: var(--color-orange);
+    color: var(--color-teal);
+    font-weight: 700;
+    padding-inline: 0.5rem;
   }
   button:not([class]):hover:not(:disabled) {
-    background: var(--color-accent-hover);
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-2px);
   }
   button:not([class]):disabled {
     opacity: 0.5;
@@ -173,8 +211,9 @@
   select:not([class]),
   textarea:not([class]) {
     border: 1px solid var(--color-line-strong);
-    background: var(--color-card);
-    color: var(--color-ink);
+    border-radius: var(--radius-sm);
+    background: var(--color-paper);
+    color: var(--color-teal);
   }
   ::selection {
     background: var(--color-orange);
@@ -182,51 +221,66 @@
   }
 }
 
-/*
- * Shared pieces, so every page follows the same rules: a 8px spacing grid (controls are 40 or
- * 48px tall, padding is 8, 16 or 24px), 1px borders, 4px corners on controls, 6px on cards.
- */
 @layer components {
   .btn {
-    @apply inline-flex h-10 items-center justify-center gap-2 rounded-sm border px-4 text-sm font-semibold transition-colors duration-150 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border-2 border-teal px-4 text-sm font-bold transition-[transform,box-shadow] duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn:hover:not(:disabled) {
+    @apply -translate-y-0.5 shadow-lift;
   }
   .btn-lg {
-    @apply h-12 px-6 text-base;
+    @apply min-h-12 px-6 text-base;
   }
   .btn-primary {
-    @apply border-accent bg-accent text-ink hover:border-accent-hover hover:bg-accent-hover;
+    @apply bg-orange text-teal;
   }
   .btn-secondary {
-    @apply border-line-strong bg-card text-ink hover:border-ink;
+    @apply bg-transparent text-teal;
+  }
+  .btn-teal {
+    @apply bg-teal text-cream;
   }
   .field {
-    @apply block h-12 w-full rounded-sm border border-line-strong bg-card px-4 text-base transition-colors focus:border-ink;
+    @apply block h-12 w-full rounded-sm border border-line-strong bg-paper px-4 text-base transition-colors focus:border-teal;
   }
   .field-area {
-    @apply block w-full rounded-sm border border-line-strong bg-card px-4 py-3 text-base transition-colors focus:border-ink;
+    @apply block w-full rounded-sm border border-line-strong bg-paper px-4 py-3 text-base transition-colors focus:border-teal;
   }
   .badge {
-    @apply inline-flex h-6 items-center gap-2 rounded-sm px-2 text-xs font-semibold;
-  }
-  .card {
-    @apply rounded-md border border-line bg-card;
+    @apply inline-flex min-h-6 items-center gap-2 rounded-sm px-2 text-xs font-bold;
   }
   .alert {
     @apply flex items-start gap-2 rounded-sm border p-4 text-sm;
   }
   .alert-danger {
-    @apply border-danger/40 bg-danger-soft text-danger;
+    @apply border-danger bg-paper text-danger;
   }
-  .alert-success {
-    @apply border-success/40 bg-success-soft text-success;
+
+  /* Type scale. */
+  .title-hero {
+    font-size: clamp(40px, 6vw, 72px);
+    line-height: 1.02;
+  }
+  .title-section {
+    font-size: clamp(30px, 4vw, 44px);
+    line-height: 1.1;
+  }
+  .eyebrow {
+    @apply text-xs font-bold uppercase;
+    letter-spacing: 0.12em;
+  }
+
+  /* A card that stands out: 2px teal border, lifted a little on hover. Add a hard shadow. */
+  .panel {
+    @apply rounded-md border-2 border-teal bg-paper text-teal;
+  }
+  .card-lift {
+    @apply transition-transform duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5;
   }
 }
 
-/* People who ask for less motion get none: no fades, no shimmer, no floating, no smooth scrolling. */
+/* People who ask for less motion get none: no fades, no shimmer, no floating. */
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
   *,
   *::before,
   *::after {

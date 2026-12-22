@@ -21,11 +21,11 @@ export function PreviewImage({
   const [state, setState] = useState<'loading' | 'ready' | 'error'>(src ? 'loading' : 'error');
 
   return (
-    <div className={`relative overflow-hidden bg-sunk ${className}`}>
+    <div className={`relative overflow-hidden bg-sand ${className}`}>
       {state === 'loading' && <div className="animate-shimmer absolute inset-0 bg-line/70" />}
       {state === 'error' || !src ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm text-ink-soft">
-          <LockIcon className="text-ink-soft" width={24} height={24} />
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm text-muted">
+          <LockIcon className="text-muted" width={24} height={24} />
           <span>No preview image</span>
         </div>
       ) : (
