@@ -3,25 +3,29 @@ import { goToSection, isHomeRoute } from '../router.js';
 import { Logo } from './Logo.js';
 import { useMenu } from './useMenu.js';
 
+// "Features" starts at digital products; the sessions section follows it.
+// Pricing is added once the platform fee is decided.
 const SECTIONS = [
-  { id: 'digital-products', label: 'Digital products' },
-  { id: 'sessions', label: 'Sessions' },
+  { id: 'digital-products', label: 'Features' },
   { id: 'how-it-works', label: 'How it works' },
 ];
 
 const item =
-  'relative inline-flex min-h-11 items-center px-2 text-sm font-bold whitespace-nowrap lg:px-1.5 xl:px-2.5';
+  'relative inline-flex min-h-11 items-center px-2 text-sm whitespace-nowrap lg:px-1.5 xl:px-2.5';
 
 /** The current page is marked with aria-current and an orange underline. */
 function PageLink({
   href,
   current,
   onClick,
+  quiet = false,
   children,
 }: {
   href: string;
   current: boolean;
   onClick: () => void;
+  /** A lighter weight, for links that are not meant for most visitors. */
+  quiet?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -29,7 +33,7 @@ function PageLink({
       href={href}
       onClick={onClick}
       {...(current ? { 'aria-current': 'page' as const } : {})}
-      className={`${item} ${current ? 'text-teal' : 'text-muted hover:text-teal'}`}
+      className={`${item} ${quiet ? 'font-medium' : 'font-bold'} ${current ? 'text-teal' : 'text-muted hover:text-teal'}`}
     >
       {children}
       {current && (
@@ -76,7 +80,7 @@ export function TopNav({ route }: { route: string }) {
                   close();
                   goToSection(section.id);
                 }}
-                className={`${item} cursor-pointer text-muted hover:text-teal`}
+                className={`${item} cursor-pointer font-bold text-muted hover:text-teal`}
               >
                 {section.label}
               </button>
@@ -92,8 +96,9 @@ export function TopNav({ route }: { route: string }) {
               href="#/admin"
               current={route === '#/admin' || route === '#/admin/sessions'}
               onClick={close}
+              quiet
             >
-              Sign in
+              Admin sign in
             </PageLink>
           </li>
           <li className="lg:ml-2">

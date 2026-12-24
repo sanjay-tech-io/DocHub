@@ -23,14 +23,17 @@ describe('Header navigation', () => {
       .map((li) => li.textContent);
     expect(names).toEqual([
       'Home',
-      'Digital products',
-      'Sessions',
+      'Features',
       'How it works',
       'Creator dashboard',
-      'Sign in',
+      'Admin sign in',
       'Sample storefront',
     ]);
-    expect(nav().getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('#/admin');
+    expect(nav().getByRole('link', { name: 'Admin sign in' }).getAttribute('href')).toBe('#/admin');
+    for (const gone of ['Digital products', 'Sessions']) {
+      expect(nav().queryByRole('button', { name: gone })).toBeNull();
+      expect(nav().queryByRole('link', { name: gone })).toBeNull();
+    }
     expect(nav().getByRole('link', { name: 'Sample storefront' }).getAttribute('href')).toBe(
       '#/sample',
     );
@@ -47,11 +50,11 @@ describe('Header navigation', () => {
     expect(current()).toEqual([]);
   });
 
-  it('marks Sign in as current on the seller pages, and follows the address', () => {
+  it('marks Admin sign in as current on the seller pages, and follows the address', () => {
     renderApp(publicApi);
     window.location.hash = '#/admin';
     fireEvent(window, new HashChangeEvent('hashchange'));
-    expect(current()).toEqual(['Sign in']);
+    expect(current()).toEqual(['Admin sign in']);
   });
 });
 

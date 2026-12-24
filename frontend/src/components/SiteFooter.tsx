@@ -36,6 +36,7 @@ export function SiteFooter({ store }: { store: boolean }) {
                 </a>
               </li>
             ))}
+            {/* TODO: "Browse documents" belongs to the old single-seller catalogue; remove it. */}
             <li>
               <a href="#/browse" className={link}>
                 Browse documents

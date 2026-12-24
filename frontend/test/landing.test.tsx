@@ -73,9 +73,9 @@ describe('Landing page', () => {
 describe('Section links', () => {
   it('scroll in place on the landing page and move focus to the heading', () => {
     renderApp(publicApi);
-    fireEvent.click(nav().getByRole('button', { name: 'Sessions' }));
-    expect(scrolled).toEqual([{ id: 'sessions', behavior: 'smooth' }]);
-    expect(document.activeElement?.textContent).toBe('Open a slot. Get booked. Get paid.');
+    fireEvent.click(nav().getByRole('button', { name: 'Features' }));
+    expect(scrolled).toEqual([{ id: 'digital-products', behavior: 'smooth' }]);
+    expect(document.activeElement?.textContent).toBe('Show the first page. Lock the rest.');
     expect(window.location.hash).toBe('');
   });
 
@@ -89,10 +89,20 @@ describe('Section links', () => {
     expect(window.location.hash).toBe('#/');
   });
 
+  it('take Features from another page to the digital products section', async () => {
+    renderApp(publicApi, '#/start');
+    await screen.findByRole('heading', { name: 'Creator accounts are coming soon' });
+    fireEvent.click(nav().getByRole('button', { name: 'Features' }));
+    await waitFor(() => {
+      expect(scrolled).toEqual([{ id: 'digital-products', behavior: 'smooth' }]);
+    });
+    expect(window.location.hash).toBe('#/');
+  });
+
   it('jump without animation when reduced motion is asked for', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     renderApp(publicApi);
-    fireEvent.click(nav().getByRole('button', { name: 'Digital products' }));
+    fireEvent.click(nav().getByRole('button', { name: 'Features' }));
     expect(scrolled).toEqual([{ id: 'digital-products', behavior: 'instant' }]);
   });
 });

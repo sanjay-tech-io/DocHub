@@ -49,10 +49,10 @@ export function App() {
   // The sample creator dashboard brings its own frame: no public header or footer.
   const dashboard = route === '#/sample/dashboard' || route.startsWith('#/sample/dashboard/');
   const store = isHomeRoute(route) ? null : storePage(route);
-  const sample = route === '#/sample';
+  const sample = route === '#/sample' || route.startsWith('#/sample/product/');
 
   let page = <Landing />;
-  if (sample) page = <SampleStorefront />;
+  if (sample) page = <SampleStorefront route={route} />;
   if (route === '#/start') page = <ComingSoon />;
   if (store) page = <div className="mx-auto w-full max-w-5xl px-4">{store}</div>;
 
