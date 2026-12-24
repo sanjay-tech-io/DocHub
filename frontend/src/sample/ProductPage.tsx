@@ -1,7 +1,7 @@
 import { LockIcon } from '../icons.js';
 import { aside } from './Products.js';
 import { SampleBuy } from './SampleBuy.js';
-import { PRODUCTS } from './sampleStore.js';
+import { PUBLISHED_PRODUCTS } from './sampleStore.js';
 
 const LOCKED_SHOWN = [2, 3, 4];
 const GETS = [
@@ -20,7 +20,7 @@ const back = (
 
 /** One sample product, at #/sample/product/{id}. */
 export function ProductPage({ id }: { id: string }) {
-  const product = PRODUCTS.find((item) => item.id === id);
+  const product = PUBLISHED_PRODUCTS.find((item) => item.id === id);
   if (!product) {
     return (
       <div className="panel max-w-xl p-6">

@@ -94,10 +94,15 @@ describe('Tabs', () => {
 });
 
 describe('Product selection', () => {
-  it('starts on the first of six and follows the card pressed', async () => {
+  it('starts on the first of the four published and follows the card pressed', async () => {
     await open();
     const cards = screen.getAllByRole('button', { name: /^Quick view:/ });
-    expect(cards).toHaveLength(6);
+    expect(cards.map((card) => card.getAttribute('aria-label'))).toEqual([
+      'Quick view: Freelance Contract Kit',
+      'Quick view: Content Planner',
+      'Quick view: Brand Identity Workbook',
+      'Quick view: Pitch Deck Template',
+    ]);
     expect(cards[0]!.getAttribute('aria-pressed')).toBe('true');
     expect(selected().getByRole('heading', { name: 'Freelance Contract Kit' })).toBeDefined();
 
@@ -156,6 +161,15 @@ describe('Product page', () => {
     expect(await screen.findByText('+ the rest of the file locked')).toBeDefined();
   });
 
+  it.each([
+    ['unpublished', 'invoice'],
+    ['draft', 'email'],
+  ])('does not show a %s product', async (_status, id) => {
+    renderApp(publicApi, `#/sample/product/${id}`);
+    await screen.findByRole('heading', { level: 1, name: 'Product not found' });
+    expect(screen.queryByRole('button', { name: 'Buy and download' })).toBeNull();
+  });
+
   it('says when there is no such product', async () => {
     renderApp(publicApi, '#/sample/product/nothing');
     await screen.findByRole('heading', { level: 1, name: 'Product not found' });
@@ -178,7 +192,7 @@ describe('Session flow', () => {
   it('moves to the times of the chosen session, and back to change it', async () => {
     await openStrategy();
     expect(currentStep()).toBe('2 Pick a time');
-    expect(booking().getByText('Choose a time on the left to continue.')).toBeDefined();
+    expect(booking().getByText('Choose a time to continue.')).toBeDefined();
     expect(document.activeElement?.textContent).toBe('Strategy call');
     fireEvent.click(day(0).getByRole('button', { name: '10:00' }));
 

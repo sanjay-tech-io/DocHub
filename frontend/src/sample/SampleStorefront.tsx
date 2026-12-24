@@ -3,7 +3,7 @@ import { queryOf } from '../router.js';
 import { upcomingDays, type Day } from './days.js';
 import { ProductPage } from './ProductPage.js';
 import { Products } from './Products.js';
-import { CREATOR, PRODUCTS, type SampleProduct } from './sampleStore.js';
+import { CREATOR, PUBLISHED_PRODUCTS, type SampleProduct } from './sampleStore.js';
 import { SessionFlow, type Choice } from './SessionFlow.js';
 
 // These pages show sample data only and never talk to the backend.
@@ -22,7 +22,7 @@ const wrap = 'mx-auto w-full max-w-[1200px] px-5 md:px-8';
 export default function SampleStorefront({ route }: { route: string }) {
   const [tab, setTab] = useState<TabId>(tabFromAddress);
   // Held here, so that neither a tab nor a look at a product page loses a choice.
-  const [product, setProduct] = useState<SampleProduct>(PRODUCTS[0]);
+  const [product, setProduct] = useState<SampleProduct>(PUBLISHED_PRODUCTS[0]);
   const [choice, setChoice] = useState<Choice>({ session: null, slot: null });
   const [days] = useState<Day[]>(() => upcomingDays(new Date()));
   const productId = route.startsWith('#/sample/product/')

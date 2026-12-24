@@ -6,12 +6,10 @@ import { createContext, use, useReducer, type Dispatch, type ReactNode } from 'r
 import {
   CHECKLIST_DONE,
   ORDERS,
-  PRODUCTS,
   REFUND_ORDER,
   SESSION_TYPES,
   WEEK,
   type Order,
-  type ProductStatus,
 } from './sampleDashboard.js';
 
 export interface DashboardState {
@@ -19,7 +17,6 @@ export interface DashboardState {
   checklist: boolean[];
   activeSessions: Record<string, boolean>;
   openDays: boolean[];
-  productStatus: Record<string, ProductStatus>;
 }
 
 export type Action =
@@ -33,7 +30,6 @@ const initial = (): DashboardState => ({
   checklist: [...CHECKLIST_DONE],
   activeSessions: Object.fromEntries(SESSION_TYPES.map((s) => [s.id, s.active])),
   openDays: WEEK.map((d) => d.open),
-  productStatus: Object.fromEntries(PRODUCTS.map((p) => [p.id, p.status])),
 });
 
 const flip = (list: boolean[], index: number) => list.map((v, i) => (i === index ? !v : v));

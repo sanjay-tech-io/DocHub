@@ -5,12 +5,16 @@
 
 export type Cover = 'teal' | 'orange' | 'sand';
 
+export type ProductStatus = 'Published' | 'Unpublished' | 'Draft';
+
 export interface SampleProduct {
   id: string;
   title: string;
   type: string;
   price: string;
   cover: Cover;
+  /** The dashboard prototype reads this too. The store lists only published products. */
+  status: ProductStatus;
   description: string;
   /** Only for files measured in pages. */
   pages?: number;
@@ -30,6 +34,7 @@ export const PRODUCTS: readonly [SampleProduct, ...SampleProduct[]] = [
     type: 'PDF · 24 pages',
     price: '₹799',
     cover: 'teal',
+    status: 'Published',
     description:
       'A set of contract, scope and payment-term templates for freelance work. Edit the wording to suit each client before you send it.',
     pages: 24,
@@ -40,6 +45,7 @@ export const PRODUCTS: readonly [SampleProduct, ...SampleProduct[]] = [
     type: 'Spreadsheet · 6 tabs',
     price: '₹499',
     cover: 'orange',
+    status: 'Published',
     description:
       'A spreadsheet for planning posts, topics and publishing dates. Each tab covers one part of the routine, from ideas to the calendar.',
   },
@@ -49,6 +55,7 @@ export const PRODUCTS: readonly [SampleProduct, ...SampleProduct[]] = [
     type: 'PDF · 36 pages',
     price: '₹1,199',
     cover: 'sand',
+    status: 'Published',
     description:
       'A workbook of prompts and worksheets for describing a brand. Work through it on your own or together with a client.',
     pages: 36,
@@ -59,6 +66,7 @@ export const PRODUCTS: readonly [SampleProduct, ...SampleProduct[]] = [
     type: 'Presentation · 18 slides',
     price: '₹999',
     cover: 'teal',
+    status: 'Published',
     description:
       'A slide template for presenting an idea or a service. Replace the placeholder text and colours with your own.',
   },
@@ -68,6 +76,7 @@ export const PRODUCTS: readonly [SampleProduct, ...SampleProduct[]] = [
     type: 'Word · 12 pages',
     price: '₹599',
     cover: 'orange',
+    status: 'Unpublished',
     description:
       'Invoice and proposal layouts in an editable document. Fill in your details once and reuse them for new work.',
     pages: 12,
@@ -78,9 +87,16 @@ export const PRODUCTS: readonly [SampleProduct, ...SampleProduct[]] = [
     type: 'Word · 10 templates',
     price: '₹699',
     cover: 'sand',
+    status: 'Draft',
     description:
       'Ready-to-edit emails for common freelance situations, such as following up and confirming scope. Copy one, adjust the details and send it.',
   },
+];
+
+/** What a buyer can see. The sample data always has at least one. */
+export const PUBLISHED_PRODUCTS = PRODUCTS.filter((product) => product.status === 'Published') as [
+  SampleProduct,
+  ...SampleProduct[],
 ];
 
 /** Cream on teal, teal on orange and sand. */

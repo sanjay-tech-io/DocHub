@@ -1,6 +1,6 @@
 import { LockIcon } from '../icons.js';
 import { SampleBuy } from './SampleBuy.js';
-import { COVER_STYLE, PRODUCTS, type SampleProduct } from './sampleStore.js';
+import { COVER_STYLE, PUBLISHED_PRODUCTS, type SampleProduct } from './sampleStore.js';
 
 export const columns =
   'grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,300px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]';
@@ -99,7 +99,7 @@ export function Products({
   return (
     <div className={columns}>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-6">
-        {PRODUCTS.map((product) => (
+        {PUBLISHED_PRODUCTS.map((product) => (
           <li key={product.id} className="flex">
             <ProductCard
               product={product}

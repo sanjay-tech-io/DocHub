@@ -145,14 +145,13 @@ export const CHECKLIST = [
 ] as const;
 export const CHECKLIST_DONE = [true, true, false, false] as const;
 
-export type ProductStatus = 'Published' | 'Unpublished' | 'Draft';
+/** A product's status is not here: it is the storefront's field, in ../sampleStore.ts. */
 export interface Product {
   id: string;
   title: string;
   type: string;
   price: string;
   cover: Cover;
-  status: ProductStatus;
   sold: number;
   preview: string;
 }
@@ -165,7 +164,6 @@ export const PRODUCTS: readonly Product[] = [
     type: 'PDF · 24 pages',
     price: '₹799',
     cover: 'teal',
-    status: 'Published',
     sold: 6,
     preview: READY,
   },
@@ -175,7 +173,6 @@ export const PRODUCTS: readonly Product[] = [
     type: 'Spreadsheet · 6 tabs',
     price: '₹499',
     cover: 'orange',
-    status: 'Published',
     sold: 5,
     preview: READY,
   },
@@ -185,7 +182,6 @@ export const PRODUCTS: readonly Product[] = [
     type: 'PDF · 36 pages',
     price: '₹1,199',
     cover: 'sand',
-    status: 'Published',
     sold: 3,
     preview: READY,
   },
@@ -195,7 +191,6 @@ export const PRODUCTS: readonly Product[] = [
     type: 'Presentation · 18 slides',
     price: '₹999',
     cover: 'teal',
-    status: 'Published',
     sold: 3,
     preview: READY,
   },
@@ -205,7 +200,6 @@ export const PRODUCTS: readonly Product[] = [
     type: 'Word · 12 pages',
     price: '₹599',
     cover: 'orange',
-    status: 'Unpublished',
     sold: 0,
     preview: READY,
   },
@@ -215,7 +209,6 @@ export const PRODUCTS: readonly Product[] = [
     type: 'Word · 10 templates',
     price: '₹699',
     cover: 'sand',
-    status: 'Draft',
     sold: 0,
     preview: 'Preview generating',
   },

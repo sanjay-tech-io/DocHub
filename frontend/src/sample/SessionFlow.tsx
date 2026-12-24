@@ -170,9 +170,7 @@ export function SessionFlow({
               </div>
             ) : (
               <p className="mt-4 rounded-sm border-2 border-dashed border-line-strong p-4 text-muted">
-                {session
-                  ? 'Choose a time on the left to continue.'
-                  : 'Choose a session to continue.'}
+                {session ? 'Choose a time to continue.' : 'Choose a session to continue.'}
               </p>
             )}
           </div>

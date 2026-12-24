@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { FilterPills, PageHeader, StatTile, StatusBadge } from './components.js';
-import { COVER_FILL, PRODUCTS, type ProductStatus } from './sampleDashboard.js';
-import { useDashboard } from './store.js';
+import { PRODUCTS as STORE_PRODUCTS, type ProductStatus } from '../sampleStore.js';
+import { COVER_FILL, PRODUCTS } from './sampleDashboard.js';
 
 const STATUSES: readonly ProductStatus[] = ['Published', 'Unpublished', 'Draft'];
 const NEW = '#/sample/dashboard/products/new';
 
 export function ProductsScreen() {
-  const [{ productStatus }] = useDashboard();
   const [filter, setFilter] = useState<ProductStatus>('Published');
-  const statusOf = (id: string) => productStatus[id] ?? 'Draft';
+  const statusOf = (id: string) => STORE_PRODUCTS.find((p) => p.id === id)?.status ?? 'Draft';
 
   return (
     <>
