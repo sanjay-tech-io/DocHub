@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import type { PublicDocument } from '@docstore/shared';
-import { API_URL, fetchDocument } from '../api.js';
+import { API_URL, fetchDocument, isUnreachable } from '../api.js';
 import { PreviewImage } from '../components/PreviewImage.js';
+import { Unreachable } from '../components/Unreachable.js';
 import { formatPrice, formatSize, kindLabel, pageLabel } from '../format.js';
 import { ArrowLeftIcon, DownloadIcon, LockIcon } from '../icons.js';
 
@@ -120,10 +121,14 @@ export function DocumentView({ id }: { id: string }) {
     return (
       <div className="space-y-4">
         {back}
-        <div role="alert" className="rounded-md border border-line bg-paper p-8 text-center">
-          <p className="text-lg font-semibold">This document could not be found</p>
-          <p className="mt-1 text-muted">It may have been removed, or the link is not right.</p>
-        </div>
+        {isUnreachable(query.error) ? (
+          <Unreachable onRetry={() => void query.refetch()} />
+        ) : (
+          <div role="alert" className="rounded-md border border-line bg-paper p-8 text-center">
+            <p className="text-lg font-semibold">This document could not be found</p>
+            <p className="mt-1 text-muted">It may have been removed, or the link is not right.</p>
+          </div>
+        )}
       </div>
     );
   }

@@ -11,10 +11,12 @@ import type {
 } from '@docstore/shared';
 
 const configured = import.meta.env['VITE_API_URL'] as string | undefined;
-if (import.meta.env.PROD && !configured) throw new Error('VITE_API_URL must be set at build time');
 
-/** Public calls go straight to the API. */
-export const API_URL = configured ?? 'http://localhost:3000';
+/**
+ * Where public calls go. A production build uses this site's own `/api`, which Vercel forwards to
+ * the API (vercel.json). VITE_API_URL overrides it, and development talks to the local backend.
+ */
+export const API_URL = configured || (import.meta.env.PROD ? '/api' : 'http://localhost:3000');
 /**
  * Admin calls go through this site's own address (`/api`, proxied to the API by Vercel or by
  * Vite), so the session cookie is first-party and survives blocked third-party cookies.
@@ -32,6 +34,13 @@ export class ApiError extends Error {
     super(message);
   }
 }
+
+/**
+ * True when the server could not be reached or gave no usable answer (network failure, timeout,
+ * a proxy page instead of JSON, a 5xx), as opposed to answering "no".
+ */
+export const isUnreachable = (error: unknown): boolean =>
+  !(error instanceof ApiError) || error.status === 0 || error.status >= 500;
 
 // --- Checking what the server sent -------------------------------------------------------
 

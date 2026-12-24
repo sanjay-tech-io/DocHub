@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { goToSection, isHomeRoute } from '../router.js';
 import { Logo } from './Logo.js';
+import { useMenu } from './useMenu.js';
 
 const SECTIONS = [
   { id: 'digital-products', label: 'Digital products' },
@@ -9,7 +10,7 @@ const SECTIONS = [
 ];
 
 const item =
-  'relative inline-flex min-h-11 items-center px-2 text-sm font-bold whitespace-nowrap md:px-1 lg:px-2.5';
+  'relative inline-flex min-h-11 items-center px-2 text-sm font-bold whitespace-nowrap lg:px-1.5 xl:px-2.5';
 
 /** The current page is marked with aria-current and an orange underline. */
 function PageLink({
@@ -39,24 +40,7 @@ function PageLink({
 }
 
 export function TopNav({ route }: { route: string }) {
-  const [open, setOpen] = useState(false);
-  const toggle = useRef<HTMLButtonElement>(null);
-  const close = () => {
-    setOpen(false);
-  };
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setOpen(false);
-      toggle.current?.focus();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+  const { open, toggle, close, flip } = useMenu();
 
   return (
     <header className="border-b-2 border-teal bg-cream">
@@ -70,16 +54,14 @@ export function TopNav({ route }: { route: string }) {
           type="button"
           aria-expanded={open}
           aria-controls="main-menu"
-          onClick={() => {
-            setOpen((value) => !value);
-          }}
-          className="btn btn-secondary md:hidden"
+          onClick={flip}
+          className="btn btn-secondary lg:hidden"
         >
           Menu
         </button>
         <ul
           id="main-menu"
-          className={`${open ? 'flex' : 'hidden'} w-full flex-col items-start gap-1 py-2 md:flex md:w-auto md:flex-row md:items-center md:gap-0 md:py-0`}
+          className={`${open ? 'flex' : 'hidden'} w-full flex-col items-start gap-1 py-2 lg:flex lg:w-auto lg:flex-row lg:items-center lg:gap-0 lg:py-0`}
         >
           <li>
             <PageLink href="#/" current={isHomeRoute(route)} onClick={close}>
@@ -101,6 +83,11 @@ export function TopNav({ route }: { route: string }) {
             </li>
           ))}
           <li>
+            <PageLink href="#/sample/dashboard" current={false} onClick={close}>
+              Creator dashboard
+            </PageLink>
+          </li>
+          <li>
             <PageLink
               href="#/admin"
               current={route === '#/admin' || route === '#/admin/sessions'}
@@ -109,12 +96,12 @@ export function TopNav({ route }: { route: string }) {
               Sign in
             </PageLink>
           </li>
-          <li className="md:ml-2">
+          <li className="lg:ml-2">
             <a
               href="#/sample"
               onClick={close}
               {...(route === '#/sample' ? { 'aria-current': 'page' as const } : {})}
-              className={`btn btn-teal whitespace-nowrap md:px-3 lg:px-4 ${route === '#/sample' ? 'underline decoration-orange decoration-[3px] underline-offset-8' : ''}`}
+              className={`btn btn-teal whitespace-nowrap lg:px-3 xl:px-4 ${route === '#/sample' ? 'underline decoration-orange decoration-[3px] underline-offset-8' : ''}`}
             >
               Sample storefront
             </a>

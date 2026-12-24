@@ -41,6 +41,11 @@ export function SiteFooter({ store }: { store: boolean }) {
                 Browse documents
               </a>
             </li>
+            <li>
+              <a href="#/sample/dashboard" className={link}>
+                Creator dashboard
+              </a>
+            </li>
             {store && (
               <li>
                 <a href="#/sessions" className={link}>

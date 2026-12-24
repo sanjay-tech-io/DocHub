@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { ErrorBoundary } from './components/ErrorBoundary.js';
 import { SiteFooter } from './components/SiteFooter.js';
 import { TopNav } from './components/TopNav.js';
 import { Landing } from './pages/Landing.js';
@@ -6,6 +7,7 @@ import { isHomeRoute, routeOf, useHash } from './router.js';
 
 // Only the landing page is in the first download. Every other page is fetched when opened.
 const SampleStorefront = lazy(() => import('./sample/SampleStorefront.js'));
+const Dashboard = lazy(() => import('./sample/dashboard/DashboardApp.js'));
 const ComingSoon = lazy(() => import('./pages/ComingSoon.js'));
 const Home = lazy(() => import('./pages/Home.js').then((m) => ({ default: m.Home })));
 const DocumentView = lazy(() =>
@@ -44,6 +46,8 @@ function storePage(route: string) {
 
 export function App() {
   const route = routeOf(useHash());
+  // The sample creator dashboard brings its own frame: no public header or footer.
+  const dashboard = route === '#/sample/dashboard' || route.startsWith('#/sample/dashboard/');
   const store = isHomeRoute(route) ? null : storePage(route);
   const sample = route === '#/sample';
 
@@ -52,21 +56,40 @@ export function App() {
   if (route === '#/start') page = <ComingSoon />;
   if (store) page = <div className="mx-auto w-full max-w-5xl px-4">{store}</div>;
 
+  const skipLink = (
+    <a
+      href="#main"
+      onClick={(event) => {
+        event.preventDefault();
+        document.getElementById('main')?.focus();
+      }}
+      className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-20 focus:rounded-sm focus:bg-teal focus:px-4 focus:py-2 focus:text-cream"
+    >
+      Skip to content
+    </a>
+  );
+
+  if (dashboard) {
+    return (
+      <>
+        {skipLink}
+        <ErrorBoundary resetKey={route}>
+          <Suspense fallback={loading}>
+            <Dashboard route={route} />
+          </Suspense>
+        </ErrorBoundary>
+      </>
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
-      <a
-        href="#main"
-        onClick={(event) => {
-          event.preventDefault();
-          document.getElementById('main')?.focus();
-        }}
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-20 focus:rounded-sm focus:bg-teal focus:px-4 focus:py-2 focus:text-cream"
-      >
-        Skip to content
-      </a>
+      {skipLink}
       <TopNav route={route} />
       <main id="main" tabIndex={-1} className="w-full flex-1 outline-none">
-        <Suspense fallback={loading}>{page}</Suspense>
+        <ErrorBoundary resetKey={route}>
+          <Suspense fallback={loading}>{page}</Suspense>
+        </ErrorBoundary>
       </main>
       {/* The sample storefront brings its own footer, as a creator's store would. */}
       {!sample && <SiteFooter store={store !== null} />}

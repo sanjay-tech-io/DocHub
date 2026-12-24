@@ -26,6 +26,7 @@ describe('Header navigation', () => {
       'Digital products',
       'Sessions',
       'How it works',
+      'Creator dashboard',
       'Sign in',
       'Sample storefront',
     ]);

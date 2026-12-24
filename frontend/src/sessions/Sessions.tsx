@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Booking, JoinResponse } from '@docstore/shared';
-import { ApiError } from '../api.js';
+import { ApiError, isUnreachable } from '../api.js';
+import { Unreachable } from '../components/Unreachable.js';
 import {
   createOrder,
   fetchBooking,
@@ -49,7 +50,12 @@ export function Sessions() {
     <section>
       <h1>1-on-1 sessions</h1>
       {slots.isPending && <p role="status">Loading…</p>}
-      {slots.isError && <p role="alert">The sessions could not be loaded.</p>}
+      {slots.isError &&
+        (isUnreachable(slots.error) ? (
+          <Unreachable onRetry={() => void slots.refetch()} />
+        ) : (
+          <p role="alert">The sessions could not be loaded.</p>
+        ))}
       {slots.data?.items.length === 0 && <p>No open sessions right now.</p>}
       <ul>
         {slots.data?.items.map((slot) => (
@@ -144,7 +150,14 @@ export function BookingPage({
     );
   }
   if (booking.isPending) return <p role="status">Loading…</p>;
-  if (booking.isError) return <p role="alert">This booking could not be found.</p>;
+  // A poll that fails later keeps the booking on screen.
+  if (!booking.data) {
+    return isUnreachable(booking.error) ? (
+      <Unreachable onRetry={() => void booking.refetch()} />
+    ) : (
+      <p role="alert">This booking could not be found.</p>
+    );
+  }
   const data = booking.data;
 
   async function join() {

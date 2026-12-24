@@ -124,8 +124,8 @@ The Phase 1 schema supports all of these and enforces part of them. The behaviou
 - **Search runs in the browser** over the pages already loaded (24 per page). **Later task:** add a
   server-side search (`GET /documents?q=`, a Postgres full-text or trigram index on title and
   description) so search covers the whole catalog. No type filter chips for now.
-- Admin calls use `/api/admin/*` on the site's own origin (Vercel rewrite / Vite proxy), public calls go
-  straight to the API.
+- Admin calls use `/api/admin/*` on the site's own origin (Vercel rewrite / Vite proxy). Public calls
+  go through `/api` too in a production build (see "API base and proxy").
 - When a document's page count is unknown, the page still shows a locked panel saying the full file
   unlocks after payment.
 
@@ -284,3 +284,24 @@ Contrast ratios checked (WCAG 2.x, computed from the hex values; AA needs 4.5 fo
 | decorative lines (line on cream, band-line on teal)        | 1.47, 2.02 (not required: no meaning carried) |
 
 Not tested: a real screen reader or colour-blindness simulation, and the pages in a browser (only lint, types, unit tests and the build were run).
+
+## API base and proxy (22 December 2026)
+
+A production frontend build now calls its own origin, `/api`, which Vercel forwards to Render.
+`VITE_API_URL` overrides it (leave it unset on Vercel); development still calls `localhost:3000`.
+
+**Deployment requirement: set `PUBLIC_IP_HOPS=2` on Render at the same time as this frontend is
+deployed.** Public calls now pass two proxies (Vercel, then Render). With the default of 1, the rate
+limiter would see Vercel's address, so all buyers would share one limit, including the 5 session
+order requests a minute. The default in code is unchanged.
+
+Consequence: with 2 hops, a direct call to Render can be spoofed. The caller adds their own
+`X-Forwarded-For` entries, picks the address the limiter counts, and so dodges the limits.
+**Phase 5 must verify the real hop counts on the deployed system and decide how to restrict direct
+access to Render.**
+
+**Phase 3: Razorpay webhooks will call Render directly, not through Vercel.** They have one proxy
+hop, not two, so the webhook route must not depend on the proxied-client-IP logic. It is protected by
+signature verification and event-id deduplication, and must not be blocked by an IP rate limit that
+assumes two hops. The global limiter in `backend/src/plugins/security.ts` currently applies
+`PUBLIC_IP_HOPS` to every non-admin route, so the webhook route needs its own handling there.
