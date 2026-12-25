@@ -9,6 +9,7 @@ import type {
   PublicDocumentSummary,
   RequestUpload,
 } from '@docstore/shared';
+import { apiFetch } from './wake.js';
 
 const configured = import.meta.env['VITE_API_URL'] as string | undefined;
 
@@ -113,7 +114,7 @@ export function timeout(signal?: AbortSignal | null): AbortSignal {
 // --- Public ------------------------------------------------------------------------------
 
 export async function fetchHealth(signal: AbortSignal): Promise<HealthResponse> {
-  const response = await fetch(`${API_URL}/health`, { signal: timeout(signal) });
+  const response = await apiFetch(`${API_URL}/health`, { signal: timeout(signal) });
   if (!response.ok) throw new Error(`health check returned ${response.status}`);
   const body: unknown = await response.json();
   return expect<HealthResponse>(body, isObject(body) && body['status'] === 'ok', 'answer');
@@ -121,13 +122,13 @@ export async function fetchHealth(signal: AbortSignal): Promise<HealthResponse> 
 
 export async function fetchDocuments(signal: AbortSignal, cursor?: string): Promise<DocumentList> {
   const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-  const response = await fetch(`${API_URL}/documents${query}`, { signal: timeout(signal) });
+  const response = await apiFetch(`${API_URL}/documents${query}`, { signal: timeout(signal) });
   if (!response.ok) throw await failure(response);
   return list<DocumentList>(await response.json(), summaryChecks, 'document list');
 }
 
 export async function fetchDocument(id: string, signal: AbortSignal): Promise<PublicDocument> {
-  const response = await fetch(`${API_URL}/documents/${id}`, { signal: timeout(signal) });
+  const response = await apiFetch(`${API_URL}/documents/${id}`, { signal: timeout(signal) });
   if (!response.ok) throw await failure(response);
   const body: unknown = await response.json();
   return expect<PublicDocument>(body, shape(body, detailChecks), 'document');
@@ -146,7 +147,7 @@ async function admin(path: string, init: RequestInit = {}): Promise<Response> {
     headers.set('x-csrf-token', csrfToken);
     if (init.body) headers.set('content-type', 'application/json');
   }
-  const response = await fetch(`${ADMIN_BASE}${path}`, {
+  const response = await apiFetch(`${ADMIN_BASE}${path}`, {
     ...init,
     headers,
     credentials: 'same-origin',

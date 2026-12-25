@@ -1,0 +1,69 @@
+# Render blueprint for the STAGING backend. Read docs/DEPLOYMENT.md before using it.
+# No real value belongs in this file: every "sync: false" value is typed in the Render dashboard.
+services:
+  - type: web
+    name: docstore-backend
+    runtime: docker
+    region: singapore # cannot be changed after the service is created
+    # STAGING ONLY. Real money needs an always-on paid plan: a free service sleeps after 15 minutes
+    # without traffic. It has 512 MB of memory, and LibreOffice's memory use has not been measured
+    # (backend/scripts/measure-lo-memory.mjs). Measure it before choosing an instance size.
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health # not /ready, so polling does not keep the database awake
+    autoDeployTrigger: commit # deploy on every push (the current name for "autoDeploy: true")
+    # Render offers preDeployCommand on PAID plans only, so on the free plan run migrations by hand
+    # before each deploy that adds one (docs/DEPLOYMENT.md, "Migrations"). When you move to a paid
+    # plan, uncomment the next line. It runs `prisma migrate deploy`. Never run migrations at
+    # runtime, and never `migrate dev` or `migrate reset`.
+    # preDeployCommand: npm run db:migrate
+    envVars:
+      # --- Secrets ---
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL # only migrations use it
+        sync: false
+      - key: SUPABASE_S3_ACCESS_KEY_ID
+        sync: false
+      - key: SUPABASE_S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: ADMIN_PASSWORD_HASH # paste WITHOUT the surrounding quotes
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: ORDER_TOKEN_SECRET
+        sync: false
+      - key: DAILY_API_KEY
+        sync: false
+      # --- Specific to your deployment, not secret ---
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: SUPABASE_S3_ENDPOINT
+        sync: false
+      - key: SUPABASE_S3_REGION
+        sync: false
+      - key: APP_ENVIRONMENT
+        sync: false
+      - key: DAILY_DOMAIN
+        sync: false
+      # --- Fixed ---
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: STORAGE_BUCKET
+        value: docstore-private
+      - key: VIDEO_PROVIDER
+        value: daily
+      - key: DEV_PAYMENT_STUB
+        value: 'false'
+      # Read X-Forwarded-For only when the connection comes from a private-network proxy. Without
+      # this the hop counts below are ignored and all buyers share one rate limit.
+      - key: TRUST_PROXY
+        value: loopback,linklocal,uniquelocal
+      # Vercel, then Render. See docs/DECISIONS.md, "API base and proxy". Verify after deploying.
+      - key: PUBLIC_IP_HOPS
+        value: '2'
+      - key: ADMIN_IP_HOPS
+        value: '2'

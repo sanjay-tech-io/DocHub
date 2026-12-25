@@ -65,8 +65,7 @@ Add these to `.env` (see `.env.example`):
    "Signed upload" lines check browser uploads and CORS against your real bucket.
 
 The seller area is at `http://localhost:5173/#/admin`. In development Vite forwards `/api/*` to the
-backend. On Vercel, edit `frontend/vercel.json` and replace `REPLACE-WITH-YOUR-RENDER-SERVICE` with
-your Render address so the same forwarding happens there (this keeps the login cookie first-party).
+backend. For Render and Vercel see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Video sessions (paid 1-on-1 calls)
 
@@ -82,9 +81,8 @@ video room. Payment itself is a test stub until Phase 3.
    and the booking page shows the room being prepared. The Join button works from 10 minutes before
    the start.
 4. Real video: create a free account at daily.co, copy the API key (Developers) and your subdomain
-   into `DAILY_API_KEY` and `DAILY_DOMAIN`, set `VIDEO_PROVIDER=daily`. In `frontend/vercel.json`
-   replace `REPLACE-WITH-YOUR-DAILY-SUBDOMAIN` (three places) with the same subdomain; that file's
-   headers let the page embed only your Daily domain and use the camera and microphone there.
+   into `DAILY_API_KEY` and `DAILY_DOMAIN`, set `VIDEO_PROVIDER=daily`. The headers in `frontend/vercel.json` already
+   allow Daily's domains.
 5. Parallel-booking tests need a second, throw-away database. Create a free Supabase project, put its
    connection string in `TEST_DATABASE_URL`, run `npm run db:migrate` once with `DIRECT_URL` set to it,
    then `npm test`. Without it those tests are skipped and say so.

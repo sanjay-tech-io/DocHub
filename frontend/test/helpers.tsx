@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 import { App } from '../src/App.js';
+import { resetWake } from '../src/wake.js';
 
 // jsdom does not implement scrolling.
 window.scrollTo = () => undefined;
@@ -36,6 +37,7 @@ export type Responder = (url: string, init?: RequestInit) => Promise<Response> |
 
 /** Renders the whole app with `fetch` answered by `respond`. */
 export function renderApp(respond: Responder, hash = '') {
+  resetWake();
   window.location.hash = hash;
   const fetchMock = vi.fn<typeof fetch>((input, init) =>
     Promise.resolve(respond(requestUrl(input), init)),

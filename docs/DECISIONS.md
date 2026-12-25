@@ -183,9 +183,11 @@ endpoint and log until Phase 4 adds email; D hold-griefing is only limited (2 ac
   window. Tests move slots instead of faking the clock.
 - **CORS** now allows POST and the `content-type`, `idempotency-key` and `x-order-token` headers from
   `FRONTEND_ORIGIN` for the public booking calls. Admin calls still need Origin, session and CSRF.
-- **Frontend headers** (`frontend/vercel.json`): CSP limited to `frame-src` for our Daily subdomain,
-  `frame-ancestors 'none'`, `object-src 'none'`; Permissions-Policy delegates camera and microphone
-  to our Daily subdomain only. Replace the three `REPLACE-WITH-YOUR-DAILY-SUBDOMAIN` placeholders.
+- **Frontend headers** (`frontend/vercel.json`, changed 25 December 2026 for staging): CSP `frame-src`
+  for `*.daily.co` and Daily's fallback domains, `connect-src` for this site, `*.supabase.co`
+  (uploads go straight to storage) and `*.daily.co` (https and wss), `frame-ancestors 'none'`,
+  `object-src 'none'`; Permissions-Policy delegates camera and microphone to `*.daily.co`. A new
+  outside service the browser calls must be added to `connect-src`.
 
 ### Obligations for Phase 3
 

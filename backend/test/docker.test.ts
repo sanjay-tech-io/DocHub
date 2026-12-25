@@ -16,3 +16,34 @@ describe('Docker image', () => {
     expect(ignore).not.toMatch(/certs|\.crt/);
   });
 });
+
+describe('Deployment files', () => {
+  const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
+
+  it('runs the image as a non-root user with a health check', () => {
+    expect(dockerfile).toMatch(/^USER node$/m);
+    expect(dockerfile).toMatch(/^HEALTHCHECK /m);
+  });
+
+  it('keeps every secret out of render.yaml', () => {
+    const blueprint = read('render.yaml').replaceAll('\r\n', '\n');
+    for (const key of [
+      'DATABASE_URL',
+      'DIRECT_URL',
+      'SUPABASE_S3_ACCESS_KEY_ID',
+      'SUPABASE_S3_SECRET_ACCESS_KEY',
+      'ADMIN_PASSWORD_HASH',
+      'SESSION_SECRET',
+      'ORDER_TOKEN_SECRET',
+      'DAILY_API_KEY',
+    ]) {
+      expect(blueprint).toMatch(new RegExp(`- key: ${key}( #[^\\n]*)?\\n +sync: false`));
+    }
+    expect(blueprint).toMatch(/- key: DEV_PAYMENT_STUB\n +value: ['"]false['"]/);
+  });
+
+  it('forwards only /api from Vercel: the hash router needs no path fallback', () => {
+    const config = JSON.parse(read('frontend/vercel.json')) as { rewrites: { source: string }[] };
+    expect(config.rewrites.map((rewrite) => rewrite.source)).toEqual(['/api/:path*']);
+  });
+});

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary.js';
+import { ServerWake } from './components/ServerWake.js';
 import { SiteFooter } from './components/SiteFooter.js';
 import { TopNav } from './components/TopNav.js';
 import { Landing } from './pages/Landing.js';
@@ -54,7 +55,13 @@ export function App() {
   let page = <Landing />;
   if (sample) page = <SampleStorefront route={route} />;
   if (route === '#/start') page = <ComingSoon />;
-  if (store) page = <div className="mx-auto w-full max-w-5xl px-4">{store}</div>;
+  if (store) {
+    page = (
+      <div className="mx-auto w-full max-w-5xl px-4">
+        <ServerWake>{store}</ServerWake>
+      </div>
+    );
+  }
 
   const skipLink = (
     <a

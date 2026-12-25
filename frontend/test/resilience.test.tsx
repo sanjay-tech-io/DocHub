@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { lazy, Suspense } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ErrorBoundary } from '../src/components/ErrorBoundary.js';
@@ -16,6 +16,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
+  vi.useRealTimers();
   window.location.hash = '';
 });
 
@@ -40,46 +41,95 @@ describe('API base URL', () => {
   });
 });
 
-describe('An API that cannot be reached', () => {
-  const offline: Responder = () => Promise.reject(new TypeError('Failed to fetch'));
-  // What a host without the /api rewrite answers: the app's own page.
-  const htmlPage: Responder = () => new Response('<!doctype html>', { status: 200 });
-  const broken: Responder = () => new Response('', { status: 502 });
+const WAKING = 'The server is waking up, this can take up to a minute';
+const booking = '#/booking/7c1d3a52-aaaa-4bbb-8ccc-ddddeeeeffff/' + 'T'.repeat(43);
 
-  it.each([
-    ['offline', offline],
-    ['a web page instead of JSON', htmlPage],
-    ['a bad gateway', broken],
-  ])('says so on a document page (%s), not "not found"', async (_name, responder) => {
-    renderApp(responder, `#/doc/${documentId}`);
+const offline: Responder = () => Promise.reject(new TypeError('Failed to fetch'));
+// What a host without the /api rewrite answers: the app's own page.
+const htmlPage: Responder = () => new Response('<!doctype html>', { status: 200 });
+const broken: Responder = () => new Response('', { status: 502 });
+
+describe('An API that cannot be reached', () => {
+  it('says so on a document page (a web page instead of JSON), not "not found"', async () => {
+    renderApp(htmlPage, `#/doc/${documentId}`);
     expect(await screen.findByText('We can’t reach the server')).toBeDefined();
     expect(screen.queryByText('This document could not be found')).toBeNull();
   });
 
-  it('retries from the message', async () => {
+  it('says so once the server has answered before', async () => {
+    renderApp(
+      (url) => (url.endsWith('/health') ? json({ status: 'ok' }) : broken(url)),
+      '#/sessions',
+    );
+    expect(await screen.findByText('We can’t reach the server')).toBeDefined();
+    expect(screen.queryByText(WAKING)).toBeNull();
+  });
+
+  it('keeps "not found" for a 404', async () => {
+    renderApp(() => new Response('', { status: 404 }), booking);
+    expect(await screen.findByText('This booking could not be found.')).toBeDefined();
+  });
+});
+
+describe('A server that is waking up', () => {
+  const missing = () => json({ error: { code: 'NOT_FOUND', message: 'no' } }, 404);
+
+  it.each([
+    ['offline', offline],
+    ['a 502', broken],
+    ['a 503', () => new Response('', { status: 503 })],
+    ['a 504', () => new Response('', { status: 504 })],
+  ] satisfies [string, Responder][])(
+    'shows the message instead of an error (%s)',
+    async (_name, responder) => {
+      for (const hash of [`#/doc/${documentId}`, booking, '#/sessions', '#/admin']) {
+        renderApp(responder, hash);
+        expect(await screen.findByText(WAKING)).toBeDefined();
+        // Whatever error the page holds is hidden.
+        expect(screen.queryByRole('alert')).toBeNull();
+        cleanup();
+      }
+    },
+  );
+
+  it('loads the page from the retry button', async () => {
     let down = true;
-    renderApp((url) => {
-      if (url.endsWith('/health')) return json({ status: 'ok' });
-      return down
-        ? new Response('', { status: 503 })
-        : json({ error: { code: 'NOT_FOUND', message: 'no' } }, 404);
-    }, `#/doc/${documentId}`);
-    await screen.findByText('We can’t reach the server');
+    renderApp(() => (down ? new Response('', { status: 503 }) : missing()), `#/doc/${documentId}`);
+    await screen.findByText(WAKING);
     down = false;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('This document could not be found')).toBeDefined();
+    expect(screen.queryByText(WAKING)).toBeNull();
   });
 
-  it('says so on the booking pages too, and keeps "not found" for a 404', async () => {
-    const booking = '#/booking/7c1d3a52-aaaa-4bbb-8ccc-ddddeeeeffff/' + 'T'.repeat(43);
-    renderApp(offline, booking);
-    expect(await screen.findByText('We can’t reach the server')).toBeDefined();
-    cleanup();
-    renderApp(() => new Response('', { status: 404 }), booking);
-    expect(await screen.findByText('This booking could not be found.')).toBeDefined();
-    cleanup();
-    renderApp(offline, '#/sessions');
-    expect(await screen.findByText('We can’t reach the server')).toBeDefined();
+  it('appears after 5 seconds of silence, and goes when the answer comes', async () => {
+    vi.useFakeTimers();
+    const waiting: ((response: Response) => void)[] = [];
+    renderApp(
+      () => new Promise<Response>((resolve) => waiting.push(resolve)),
+      `#/doc/${documentId}`,
+    );
+    await act(() => vi.advanceTimersByTimeAsync(4_900));
+    expect(screen.queryByText(WAKING)).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    expect(screen.getByText(WAKING)).toBeDefined();
+    await act(async () => {
+      for (const resolve of waiting) resolve(missing());
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(screen.queryByText(WAKING)).toBeNull();
+  });
+
+  it('retries by itself', async () => {
+    vi.useFakeTimers();
+    let down = true;
+    renderApp(() => (down ? new Response('', { status: 502 }) : missing()), `#/doc/${documentId}`);
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(screen.getByText(WAKING)).toBeDefined();
+    down = false;
+    await act(() => vi.advanceTimersByTimeAsync(5_100));
+    expect(screen.getByText('This document could not be found')).toBeDefined();
+    expect(screen.queryByText(WAKING)).toBeNull();
   });
 });
 

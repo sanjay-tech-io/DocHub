@@ -11,6 +11,7 @@ import type {
   SlotList,
 } from '@docstore/shared';
 import { adminJson, API_URL, ApiError, failure, timeout } from '../api.js';
+import { apiFetch } from '../wake.js';
 
 // These calls are for the basic test pages. They check only that an object came back; the
 // design phase should add the same field-by-field guards the document calls have.
@@ -25,7 +26,7 @@ async function read<T>(response: Response): Promise<T> {
 
 export const fetchSlots = async (signal: AbortSignal, cursor?: string): Promise<SlotList> =>
   read(
-    await fetch(
+    await apiFetch(
       `${API_URL}/sessions/slots${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
       {
         signal: timeout(signal),
@@ -45,7 +46,7 @@ export const createOrder = async (
   idempotencyKey: string,
 ): Promise<CreatedSessionOrder> =>
   read(
-    await fetch(`${API_URL}/sessions/orders`, {
+    await apiFetch(`${API_URL}/sessions/orders`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'idempotency-key': idempotencyKey },
       body: JSON.stringify({ slotId, email }),
@@ -62,7 +63,7 @@ export const fetchBooking = async (
   signal: AbortSignal,
 ): Promise<Booking> =>
   read(
-    await fetch(`${API_URL}/sessions/orders/${orderId}`, {
+    await apiFetch(`${API_URL}/sessions/orders/${orderId}`, {
       headers: tokenHeader(token),
       signal: timeout(signal),
     }),
@@ -70,7 +71,7 @@ export const fetchBooking = async (
 
 export const joinBooking = async (orderId: string, token: string): Promise<JoinResponse> =>
   read(
-    await fetch(`${API_URL}/sessions/orders/${orderId}/join`, {
+    await apiFetch(`${API_URL}/sessions/orders/${orderId}/join`, {
       method: 'POST',
       headers: tokenHeader(token),
       signal: timeout(),
@@ -80,7 +81,7 @@ export const joinBooking = async (orderId: string, token: string): Promise<JoinR
 /** Test stub only: the server has this route only when DEV_PAYMENT_STUB is on. */
 export const markPaidWithStub = async (orderId: string, token: string): Promise<void> => {
   await read(
-    await fetch(`${API_URL}/dev/orders/${orderId}/mark-paid`, {
+    await apiFetch(`${API_URL}/dev/orders/${orderId}/mark-paid`, {
       method: 'POST',
       headers: tokenHeader(token),
       signal: timeout(),
