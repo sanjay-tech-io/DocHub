@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { pino, stdSerializers, type DestinationStream, type Logger } from 'pino';
 import type { Env } from '../config/env.js';
 import { scrub } from './scrub.js';
@@ -13,11 +14,34 @@ const SECRET_KEYS = [
   'email',
   'buyerEmail',
   'buyer_email',
+  'apiKey',
+  'accessKeyId',
+  'secretAccessKey',
+  'databaseUrl',
+  'DATABASE_URL',
+  'connectionString',
 ];
 
+// pino-pretty is a development tool and is not installed in production images.
+const resolvePrettyTransport = (): string => createRequire(import.meta.url).resolve('pino-pretty');
+
+/** The pretty transport for local development, or undefined to log plain JSON. */
+function prettyTarget(
+  env: Pick<Env, 'NODE_ENV'> & Partial<Pick<Env, 'APP_ENVIRONMENT'>>,
+  resolvePretty: () => string,
+): string | undefined {
+  if (env.NODE_ENV !== 'development' || env.APP_ENVIRONMENT === 'production') return undefined;
+  try {
+    return resolvePretty();
+  } catch {
+    return undefined;
+  }
+}
+
 export function createLogger(
-  env: Pick<Env, 'LOG_LEVEL' | 'NODE_ENV'>,
+  env: Pick<Env, 'LOG_LEVEL' | 'NODE_ENV'> & Partial<Pick<Env, 'APP_ENVIRONMENT'>>,
   destination?: DestinationStream,
+  resolvePretty: () => string = resolvePrettyTransport,
 ): Logger {
   const options = {
     level: env.LOG_LEVEL,
@@ -28,6 +52,9 @@ export function createLogger(
         'req.headers.authorization',
         'req.headers.cookie',
         'req.headers["x-razorpay-signature"]',
+        '["set-cookie"]',
+        '*["set-cookie"]',
+        'res.headers["set-cookie"]',
       ],
       censor: '[redacted]',
     },
@@ -50,8 +77,6 @@ export function createLogger(
   };
 
   if (destination) return pino(options, destination);
-  if (env.NODE_ENV === 'development') {
-    return pino({ ...options, transport: { target: 'pino-pretty' } });
-  }
-  return pino(options);
+  const target = prettyTarget(env, resolvePretty);
+  return target ? pino({ ...options, transport: { target } }) : pino(options);
 }

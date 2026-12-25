@@ -49,6 +49,19 @@ describe('Deployment files', () => {
     expect(config.installCommand).toBe('npm install --ignore-scripts');
   });
 
+  it('sends /api to the backend and lets the browser call no other API host', () => {
+    const config = JSON.parse(read('frontend/vercel.json')) as {
+      headers: { headers: { key: string; value: string }[] }[];
+      rewrites: { destination: string }[];
+    };
+    expect(config.rewrites.map((rewrite) => rewrite.destination)).toEqual([
+      'https://dochub-wrs7.onrender.com/:path*',
+    ]);
+    const csp = config.headers[0]?.headers.find((h) => h.key === 'Content-Security-Policy');
+    expect(csp?.value).toMatch(/connect-src 'self' https:\/\/\*\.supabase\.co/);
+    expect(csp?.value).not.toContain('onrender.com');
+  });
+
   it('forwards only /api from Vercel: the hash router needs no path fallback', () => {
     const config = JSON.parse(read('frontend/vercel.json')) as { rewrites: { source: string }[] };
     expect(config.rewrites.map((rewrite) => rewrite.source)).toEqual(['/api/:path*']);

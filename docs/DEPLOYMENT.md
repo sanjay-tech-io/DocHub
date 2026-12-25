@@ -2,8 +2,8 @@
 
 This is a **staging** site for testing. It cannot take money. See "Not ready for real money".
 
-Nothing here has been run on Render or Vercel yet, and the Docker image has **never been built**
-(Docker is not installed on the development machine). The first Render build is its first test.
+The Render image has been built by Render. A full run of the deployed site has not been verified, and
+the image has never been built on the development machine (Docker is not installed).
 
 ## Before you start
 
@@ -28,9 +28,9 @@ Nothing here has been run on Render or Vercel yet, and the Docker image has **ne
      `FRONTEND_ORIGIN` to `https://<that-name>.vercel.app`. You will check it in step 5.
 3. Wait for the build and open `https://<service>.onrender.com/health`. It must answer
    `{"status":"ok"}`. Then open `/ready`, which also checks the database.
-4. Edit [frontend/vercel.json](../frontend/vercel.json): replace
-   `REPLACE-WITH-RENDER-URL` with your service's name, so the line reads
-   `https://<service>.onrender.com/:path*`. Commit and push.
+4. In [frontend/vercel.json](../frontend/vercel.json) the `/api` rewrite must point at your service:
+   `https://<service>.onrender.com/:path*` (see "Staging addresses"). Change it, commit and push if
+   yours differs.
 5. **Then Vercel.** Add New > Project, import the repository, and use the settings below. After the
    first deploy compare the address Vercel gave you with `FRONTEND_ORIGIN` on Render. If they
    differ, correct it on Render (no path, no trailing slash) and let Render redeploy.
@@ -103,6 +103,14 @@ is first created; later, change them under the service's **Environment** tab.
 | `SESSION_JOIN_EARLY_MINUTES`    | optional | no     | not set             | default 10                                                                       |
 
 `DIRECT_URL` is not used on the free plan. It is there for the paid plan's pre-deploy step.
+
+### Staging addresses (examples)
+
+- Frontend (Vercel): `https://doc-hub-bay.vercel.app`
+- Backend (Render): `https://dochub-wrs7.onrender.com`, the `/api` rewrite in `frontend/vercel.json`
+
+`FRONTEND_ORIGIN` is scheme and host (and port, if any) only: `https://doc-hub-bay.vercel.app`. No path
+and no trailing slash, or the server will not start.
 
 ### Vercel (frontend)
 
@@ -181,6 +189,17 @@ Use the Vercel address.
    book, mark as paid, join. That does not test the deployed security headers.
 7. **Wake-up:** leave the site alone for 20 minutes, then open `#/browse`. You should see "The
    server is waking up", then the page by itself within about a minute.
+
+## Troubleshooting
+
+- **Logs are JSON in production**, one object per line (`level` 30 is info, 40 warn, 50 error,
+  60 fatal). Pretty printing happens only on a development computer.
+- **`NODE_ENV` must be `production` on Render.** A value in the dashboard overrides the Docker
+  image's. `development` leaves the admin cookie without `Secure` and, unless `APP_ENVIRONMENT` is
+  `production`, allows the test stub and fake video. Check the service's **Environment** tab.
+- **`FRONTEND_ORIGIN must be an origin only`:** remove the path or trailing slash.
+- **`storage bucket check failed`:** check the storage endpoint, region and keys, and that the
+  bucket was not first used with another `APP_ENVIRONMENT`.
 
 ## Not ready for real money
 
