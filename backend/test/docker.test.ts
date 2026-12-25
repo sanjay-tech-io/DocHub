@@ -42,6 +42,13 @@ describe('Deployment files', () => {
     expect(blueprint).toMatch(/- key: DEV_PAYMENT_STUB\n +value: ['"]false['"]/);
   });
 
+  // Vercel installs only the frontend workspace, but npm would still run the root postinstall,
+  // which needs the backend's prisma and fails there.
+  it('installs on Vercel without running the backend postinstall', () => {
+    const config = JSON.parse(read('frontend/vercel.json')) as { installCommand: string };
+    expect(config.installCommand).toBe('npm install --ignore-scripts');
+  });
+
   it('forwards only /api from Vercel: the hash router needs no path fallback', () => {
     const config = JSON.parse(read('frontend/vercel.json')) as { rewrites: { source: string }[] };
     expect(config.rewrites.map((rewrite) => rewrite.source)).toEqual(['/api/:path*']);

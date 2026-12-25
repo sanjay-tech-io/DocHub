@@ -38,16 +38,25 @@ Nothing here has been run on Render or Vercel yet, and the Docker image has **ne
 
 ### Vercel project settings
 
-| Setting               | Value                                                            |
-| --------------------- | ---------------------------------------------------------------- |
-| Root Directory        | `frontend` (leave "include files outside the root directory" on) |
-| Framework Preset      | Vite                                                             |
-| Build Command         | `npm run build` (the default for Vite)                           |
-| Output Directory      | `dist`                                                           |
-| Install Command       | leave the default                                                |
-| Node.js Version       | 26.x (the repository asks for Node 26 or newer)                  |
-| Environment variables | **none**. Do not set `NODE_ENV` (the build would lose its tools) |
-|                       | and do not set `VITE_API_URL` (the site uses its own `/api`)     |
+| Setting                                            | Value                                                                |
+| -------------------------------------------------- | -------------------------------------------------------------------- |
+| Root Directory                                     | `frontend`                                                           |
+| Include source files outside of the Root Directory | must stay **enabled**                                                |
+| Framework (Application) Preset                     | Vite                                                                 |
+| Install Command                                    | leave at the default, no override (`vercel.json` sets it, see below) |
+| Build Command                                      | leave at the default, no override                                    |
+| Output Directory                                   | leave at the default (`dist`)                                        |
+| Node.js Version                                    | 26.x (the repository asks for Node 26 or newer)                      |
+| `NODE_ENV`                                         | **must not be set** (the build tools would not be installed)         |
+| Other environment variables                        | none. In particular no `VITE_API_URL` (the site uses its own `/api`) |
+
+**Why the install skips scripts.** With Root Directory `frontend`, npm installs only the frontend
+workspace, but it still runs the root `postinstall`. That runs `prisma generate` (backend only),
+whose tool is not installed there, so the install failed with `prisma: command not found`.
+`frontend/vercel.json` therefore sets `npm install --ignore-scripts`. The frontend needs neither
+Prisma nor a built `shared` package (it imports only types from it). If it ever imports a value from
+`@docstore/shared`, the Vercel build will fail until shared is built there too. Local installs and
+the backend Docker build are unchanged.
 
 The app uses a hash router (`#/sessions`), so the server is only ever asked for `/` and static
 files. No "send every path to index.html" rule is needed, and there is none.
